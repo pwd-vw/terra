@@ -1,7 +1,3 @@
-/**
- * For more details on how to configure Wrangler, refer to:
- * https://developers.cloudflare.com/workers/wrangler/configuration/
- */
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "terra",
@@ -17,5 +13,23 @@
 	"assets": {
 		"not_found_handling": "single-page-application",
 		"binding": "ASSETS"
-	}
+	},
+	// D1 database — run first: npx wrangler d1 create terra-db
+	// then replace database_id with the output UUID
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "terra-db",
+			"database_id": "88af7fd7-df99-41b3-8762-64214a46be92",
+			"remote": true
+		}
+	],
+	// R2 — terra-media bucket already exists
+	"r2_buckets": [
+		{
+			"binding": "R2",
+			"bucket_name": "terra-media"
+		}
+	]
+	// Admin password — set via: npx wrangler secret put ADMIN_SECRET
 }

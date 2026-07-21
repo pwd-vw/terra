@@ -4,51 +4,69 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Smart Longan Farm — System Architecture Blueprint</title>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #080f0a;
-    --bg2: #0d1a10;
-    --bg3: #111f14;
-    --panel: #0f1c12;
-    --border: #1e3322;
-    --border2: #2a4a32;
-    --green: #2dff72;
-    --green2: #1adc58;
-    --green-dim: #0f6e2e;
-    --green-glow: rgba(45,255,114,0.12);
-    --amber: #ffa500;
-    --amber-dim: rgba(255,165,0,0.15);
-    --blue: #4dc9ff;
-    --blue-dim: rgba(77,201,255,0.12);
-    --red: #ff4d6d;
+    /* ── new design tokens ── */
+    --bg-void:    #0e1008;
+    --bg-panel:   #161a0c;
+    --bg-surface: #1e2414;
+    --bg-hover:   #252e18;
+    --border-dim:    rgba(140,160,80,0.14);
+    --border-card:   rgba(140,160,80,0.24);
+    --border-bright: rgba(180,200,80,0.55);
+    --cyan:   #c8a832;
+    --green:  #7ab648;
+    --green-dim: rgba(122,182,72,0.15);
+    --amber:  #d4841a;
+    --amber-dim: rgba(212,132,26,0.16);
+    --blue:   #4dc9ff;
+    --red:    #c23232;
     --purple: #c77dff;
-    --text: #c8e6cc;
-    --text-dim: #5a8060;
-    --text-muted: #3a5540;
-    --mono: 'JetBrains Mono', monospace;
-    --sans: 'IBM Plex Sans Thai', sans-serif;
-    --display: 'Syne', sans-serif;
+    --text-primary:   rgba(235,225,200,0.94);
+    --text-secondary: rgba(197,187,160,0.68);
+    --text-muted:     rgba(150,140,110,0.55);
+    --mil-tan:  #c4a882;
+    --mil-sand: #d9c9a8;
+    --font-display: 'Rajdhani', sans-serif;
+    --font-ui:   'Inter', sans-serif;
+    --font-data: 'JetBrains Mono', monospace;
+    --font-thai: 'Sarabun', sans-serif;
+    --radius-sm: 4px; --radius-md: 8px; --radius-lg: 12px;
+    /* ── legacy aliases (so existing CSS rules still resolve) ── */
+    --bg: var(--bg-void);
+    --bg2: var(--bg-surface);
+    --bg3: var(--bg-hover);
+    --panel: var(--bg-panel);
+    --border: var(--border-dim);
+    --border2: var(--border-card);
+    --green2: var(--green);
+    --green-glow: var(--green-dim);
+    --blue-dim: rgba(77,201,255,0.12);
+    --text: var(--text-primary);
+    --text-dim: var(--text-secondary);
+    --mono: var(--font-data);
+    --sans: var(--font-thai);
+    --display: var(--font-display);
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--sans);
+    background: var(--bg-void);
+    color: var(--text-primary);
+    font-family: var(--font-thai);
     font-size: 14px;
     line-height: 1.6;
     overflow-x: hidden;
   }
 
-  /* ── GRID NOISE BACKGROUND ── */
   body::before {
     content: '';
     position: fixed; inset: 0;
     background-image:
-      linear-gradient(rgba(45,255,114,0.025) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(45,255,114,0.025) 1px, transparent 1px);
+      linear-gradient(rgba(140,160,80,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(140,160,80,0.04) 1px, transparent 1px);
     background-size: 40px 40px;
     pointer-events: none; z-index: 0;
   }
@@ -82,15 +100,15 @@
     border-radius: 2px;
   }
   h1 {
-    font-family: var(--display);
+    font-family: var(--font-display);
     font-size: clamp(26px, 4vw, 42px);
-    font-weight: 800;
-    color: #fff;
-    letter-spacing: -0.02em;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 0.01em;
     line-height: 1.1;
     margin-bottom: 12px;
   }
-  h1 span { color: var(--green); }
+  h1 span { color: var(--cyan); }
   .meta {
     font-family: var(--mono);
     font-size: 11px;
@@ -111,19 +129,19 @@
   }
   .sec-label::before { content: '▶ '; }
   h2 {
-    font-family: var(--display);
+    font-family: var(--font-display);
     font-size: 22px;
     font-weight: 700;
-    color: #fff;
+    color: var(--text-primary);
     margin-bottom: 24px;
     padding-bottom: 10px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--border-card);
   }
   h3 {
-    font-family: var(--display);
+    font-family: var(--font-display);
     font-size: 15px;
     font-weight: 600;
-    color: var(--green);
+    color: var(--cyan);
     margin-bottom: 10px;
   }
 
@@ -392,8 +410,62 @@
     .meta { flex-direction: column; gap: 4px; }
   }
 </style>
+
+<style>
+.site-nav {
+  position: sticky; top: 0; z-index: 200;
+  background: rgba(22,26,12,0.96);
+  border-bottom: 1px solid rgba(140,160,80,0.24);
+  backdrop-filter: blur(8px);
+  height: 60px; display: flex; align-items: center; padding: 0 24px;
+}
+.nav-inner { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 1180px; margin: 0 auto; }
+.nav-left { display: flex; align-items: center; gap: 28px; }
+.nav-logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+.logo-hex { font-size: 20px; color: #c8a832; line-height: 1; }
+.logo-word { font-family: 'Rajdhani', sans-serif; font-size: 18px; font-weight: 700; color: rgba(235,225,200,0.94); letter-spacing: 0.08em; }
+.nav-links { display: flex; align-items: center; gap: 2px; }
+.nav-link {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: rgba(197,187,160,0.68); text-decoration: none;
+  padding: 5px 12px; border-radius: 4px; border: 1px solid transparent;
+  display: flex; align-items: center; gap: 5px; transition: all 0.15s;
+}
+.nav-link:hover { color: rgba(235,225,200,0.94); background: rgba(140,160,80,0.08); }
+.nav-link.active { color: rgba(235,225,200,0.94); background: rgba(200,168,50,0.12); border-color: rgba(140,160,80,0.24); }
+.nav-link .ng { color: #c8a832; font-size: 11px; }
+.nav-pwd {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; color: #c8a832; text-decoration: none;
+  padding: 5px 14px; border: 1px solid rgba(180,200,80,0.55); border-radius: 4px;
+  transition: all 0.15s; white-space: nowrap;
+}
+.nav-pwd:hover { background: rgba(200,168,50,0.12); }
+@media (max-width: 900px) { .nav-links { display: none; } }
+@media (max-width: 600px) { .site-nav { padding: 0 16px; } }
+</style>
+
 </head>
 <body>
+<nav class="site-nav">
+  <div class="nav-inner">
+    <div class="nav-left">
+      <a href="/" class="nav-logo">
+        <span class="logo-hex">⬡</span>
+        <span class="logo-word">TERRA</span>
+      </a>
+      <div class="nav-links">
+        <a href="/"          class="nav-link"><span class="ng">◉</span>HOME</a>
+        <a href="/blueprint" class="nav-link active"><span class="ng">◧</span>BLUEPRINT</a>
+        <a href="/dashboard" class="nav-link"><span class="ng">▦</span>DASHBOARD</a>
+        <a href="/blog"      class="nav-link"><span class="ng">◎</span>BLOG</a>
+        <a href="/lab"       class="nav-link"><span class="ng">⊟</span>LAB</a>
+      </div>
+    </div>
+    <a href="https://pwdvisionworks.com" target="_blank" rel="noopener" class="nav-pwd">PWD VISION WORKS ⟶</a>
+  </div>
+</nav>
 
 <div class="wrap">
 

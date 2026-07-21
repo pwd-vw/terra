@@ -1,5 +1,5 @@
 # ISSUE_LOG.md — Bug & Problem Tracker
-## Smart Longan Farm Automation v1.0
+## TERRA v0.1
 
 > บันทึกทุก issue, bug, blocker ที่พบระหว่างพัฒนา  
 > **ห้ามลบ entries** — update status แทน

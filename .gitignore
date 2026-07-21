@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Wrangler local state
+.wrangler/
+
+# macOS
+**/.DS_Store
+
+# Claude internal
+.claude/
