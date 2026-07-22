@@ -12,3 +12,6 @@ dist/
 
 # Claude internal
 .claude/
+
+# Firmware — separate repo
+firmware/
