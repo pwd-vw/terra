@@ -54,7 +54,7 @@ Sensor ──→ ESP32 Node ──→ MQTT Broker ──→ Raspberry Pi 5
 |---------|--------|-------------|
 | 🌡️ Sensor Tutorials | ✅ Active | 18 episodes, code + wiring diagram ทุกตัว |
 | 📡 MQTT Pipeline | ✅ Active | ESP32 → Mosquitto → Node-RED → TimescaleDB |
-| 🌐 Landing Page | ✅ Active | React + Vite + TypeScript บน Cloudflare Pages |
+| 🌐 Landing Page | ✅ Active | Vue + Vite + TypeScript บน Cloudflare Pages |
 | 📝 Blog | 🔄 Building | Tutorial articles ภาษาไทย + English |
 | 📊 Dashboard | 🔜 Phase 1 | Real-time sensor data visualization |
 | 🤖 Edge AI | 🔜 Phase 3 | TFLite inference บน ESP32-S3 + RPi5 |
@@ -65,46 +65,52 @@ Sensor ──→ ESP32 Node ──→ MQTT Broker ──→ Raspberry Pi 5
 
 ```
 terra/
-├── 📁 landing/               # Web frontend (terra.bs4u-tech.com)
-│   ├── src/
-│   │   ├── pages/            # Landing, Blog, Lab, Dashboard, About
-│   │   ├── components/       # Nav, Footer (shared)
-│   │   ├── lib/data.ts       # Static catalog data
-│   │   ├── types/            # TypeScript interfaces
-│   │   ├── styles/terra.css  # Design system tokens
-│   │   └── router.tsx        # React Router v6
-│   ├── public/_redirects     # CF Pages SPA fallback
-│   ├── wrangler.toml         # Cloudflare deployment config
-│   └── package.json
 │
-├── 📁 firmware/              # ESP32 Arduino firmware
-│   ├── node_soil_01/         # Soil sensor node (KS0510)
-│   ├── node_weather_01/      # Weather station (DHT22 + BMP280)
-│   ├── node_pump_01/         # Pump controller
-│   ├── node_valve_01/        # Zone valve controller
-│   └── shared/               # Common WiFi, MQTT, OTA helpers
+├── 📁 src/                         # ☁️ Cloudflare Dashboard & Worker (build root)
+│   ├── index.ts                    # CF Worker entry point
+│   ├── worker.ts                   # Worker API handlers
+│   └── vue/                        # Vue 3 SPA Dashboard
+│       ├── App.vue
+│       ├── main.ts
+│       ├── router/
+│       ├── views/                  # LandingView, BlogView, PostView
+│       └── data/                   # Static/mock data
 │
-├── 📁 gateway/               # Raspberry Pi 5 services
-│   ├── docker-compose.yml    # Mosquitto + Node-RED + TimescaleDB + Frigate
-│   ├── nodered-flows/        # Exported Node-RED flow JSONs
-│   └── scripts/              # Setup & deployment shell scripts
+├── 📁 firmware/                    # 🔧 Field Hardware Code
+│   ├── esp32/                      # ESP32-S3 Rust firmware
+│   │   ├── shared/                 # Common: wifi.rs, mqtt.rs
+│   │   ├── node-soil/              # โหนดวัดความชื้นดิน (×3)
+│   │   ├── node-pump/              # โหนดควบคุมปั๊มน้ำ
+│   │   ├── node-valve/             # โหนดควบคุมวาล์ว 4 zones
+│   │   ├── node-weather/           # สถานีตรวจอากาศ
+│   │   ├── node-security/          # ระบบรักษาความปลอดภัย
+│   │   └── _experiments/           # โค้ดทดลอง (dht-test, esp32s3-learning)
+│   └── rpi/                        # Raspberry Pi 4B Gateway
+│       ├── docker-compose.yml      # Mosquitto + Node-RED + TimescaleDB + Frigate
+│       ├── node-red/               # Node-RED flow JSONs (F01–F08)
+│       └── scripts/                # Setup & backup scripts
 │
-├── 📁 workers/               # Cloudflare Workers (API)
-│   ├── api-ingest/           # POST /api/v1/ingest/*
-│   ├── api-control/          # POST /api/v1/control/*
-│   └── api-query/            # GET  /api/v1/sensors/*
+├── 📁 blog/                        # 📝 Tutorial Blog Content (HTML)
+│   └── posts/                      # EP01–EP04 (ESP32-S3 + Rust series)
+│       └── scripts/                # TikTok scripts
 │
-├── 📁 notebooks/             # Jupyter Notebooks (open dataset analysis)
-│   ├── soil-showdown/        # 4-sensor comparison EP12–15
-│   └── dht-accuracy/         # DHT11 vs DHT22 EP07
+├── 📁 docs/                        # 📋 Project Documentation
+│   ├── AGENTS.md                   # Multi-AI session orchestration protocol
+│   ├── CONTEXT.md                  # Technical context (schema, API, topology)
+│   ├── GUARDRAILS.md               # Development constraints
+│   ├── DEPLOY.md                   # Deployment guide
+│   ├── ROLES.md                    # Team roles
+│   ├── logs/                       # DECISION_LOG, ISSUE_LOG
+│   └── sprints/                    # CURRENT_SPRINT.md
 │
-├── 📁 docs/                  # Project documentation
-│   ├── AGENTS.md             # Multi-AI session orchestration
-│   ├── CONTEXT.md            # Technical context (schema, API)
-│   ├── GUARDRAILS.md         # Development constraints
-│   └── sprints/              # Sprint tracking
+├── 📁 design-refs/                 # 🎨 HTML Design References (ไม่ deploy)
+│   ├── terra-blueprint.html        # Dark IoT terminal reference
+│   └── terra-sensor-lab-plan.html  # Light editorial reference
 │
-└── 📄 README.md              # This file
+├── 📄 index.html                   # Vue SPA entry (Vite)
+├── 📄 wrangler.jsonc               # Cloudflare Workers config
+├── 📄 vite.config.ts               # Vite + @cloudflare/vite-plugin
+└── 📄 package.json
 ```
 
 ---

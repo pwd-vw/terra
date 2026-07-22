@@ -117,7 +117,6 @@ Worker ทำงานในลำดับนี้:
 
 ## กติกาการทำงาน (ห้ามฝ่าฝืน)
 
-- **ห้ามลบเนื้อหาบทความที่ publish แล้ว** — ซีรีส์ "ESP32-S3 + Rust" 4 EP (`rust/ep01-setup`, `rust/ep02-dht11`, `rust/ep03-wifi`, `rust/ep04-http-server`) ย้าย URL ได้แต่เนื้อหาต้องครบ
 - **ทุกครั้งที่เปลี่ยน URL ต้องตั้ง redirect** — 301 ผ่าน Worker redirect map ก่อน ASSETS call
 - **ห้าม hardcode รายการบทความซ้ำในหลายหน้า** — ดึงจาก `posts.ts` เสมอ (source of truth เดียว)
 - **Source of truth บทความ = `src/vue/data/posts.ts`** (สำหรับ static posts) หรือ D1 database (สำหรับ dynamic posts ที่สร้างผ่าน Admin)
@@ -127,24 +126,45 @@ Worker ทำงานในลำดับนี้:
 
 ## R2 Media Pipeline
 
-Bucket: `terra-media` (APAC) · Custom domain: `media.bs4u-tech.com` (ต้องตั้งใน CF Dashboard)
-
-Upload: `./docs/upload-media.sh <track> <slug> <image> [name]`
-
-Path: `terra-media/{track}/{episode-slug}/{name}.webp` → `https://media.bs4u-tech.com/...`
-
-อ้างอิงในบทความ: `![alt](https://media.bs4u-tech.com/rust/ep01-setup/wiring.webp)`
+Bucket: `pwd-bucket` (APAC) · Custom domain: `asset.bs4u-tech.com` (ต้องตั้งใน CF Dashboard)
 
 ---
 
-## เอกสารอ้างอิง
-
-| ไฟล์ | ใช้ทำอะไร |
-|---|---|
-| `docs/MEDIA.md` | คู่มือ R2 media pipeline ฉบับเต็ม |
-| `docs/DEPLOY.md` | คู่มือ deploy ไป Cloudflare Pages |
-| `docs/upload-media.sh` | Script upload ภาพขึ้น R2 |
-| `docs/logs/DECISION_LOG.md` | บันทึก architecture decisions |
-| `docs/logs/ISSUE_LOG.md` | Bug tracker |
-
 Live reference: https://terra.bs4u-tech.com/blueprint (system architecture — 4-layer model, MQTT schema, BOM, roadmap)
+
+
+## แผนการปรับปรุง 22 july 2026
+1. Media Storage Cloudflare R2 bucket ปรับจากการใช้ `terra-media` (APAC) — เสิร์ฟผ่าน `media.bs4u-tech.com` ไปใช้ pwd-bucket ผ่าน asset.bs4u-tech.com เพื่อให้สามารถแชร์รูปภาพร่วมกันใน ecosystem
+### R2 Media Pipeline
+
+Bucket: `pwd-bucket` (ใช้ร่วมกันทั้ง ecosystem) · Custom domain: `asset.bs4u-tech.com` 
+
+Key convention: `terra/{track}/{slug}/{name}.webp` → เสิร์ฟที่ `https://asset.bs4u-tech.com/terra/{track}/{slug}/{name}.webp`
+
+แปลง WebP **ในเบราว์เซอร์** ตอนอัปโหลดผ่านหน้า Admin (`AdminView.vue` → `convertToWebP()` ใช้ Canvas API) ไม่ต้องพึ่ง `cwebp`/`ffmpeg` บนเครื่อง 
+
+2. บทความใน `posts.ts` เดิมแบ่งเป็น 3 track โดย field `track?`:`'rust'`, `'rpi'`, ไม่มี field ให้ปรับเหมือนโปรเจกต์อื่นๆ คือ kit, model, field
+3. ปรับปรุง CMS form ให้มีข้อมูลสำหรับ SEO/GEO ที่มีประสิทธิภาพ รวมถึง alt Text รูปภาพด้วย
+Content Taxonomy — 3 Pillars
+
+| Track (slug) | ชื่อเสา | เนื้อหา |
+|---|---|---|
+| `kit` | Build Log | พัฒนาชุดอุปกรณ์ — แกะกล่อง ติดตั้ง ทดสอบฮาร์ดแวร์ |
+| `model` | AI Lab | บันทึกการทดลองสร้าง AI Model — dataset, accuracy, บทเรียน, IoT ในการจัดการฟาร์ม|
+| `field` | Field Application | การแสดงผลข้อมูลเซ็นเซอร์จากพื้นที่จริง (ใช้ `tags` เจาะจงโดเมนอีกชั้น) |
+
+## Admin CMS (`/admin`)
+
+4 แท็บ: **Posts** (สร้าง/แก้ไข/ลบ, markdown editor) ·
+**Upload** (อัปโหลด+แปลง WebP อัตโนมัติ) อัพโหลดไปไว้ใน pwd-bucket/terra/
+
+· **Media** (เรียกดู/คัดลอก URL จาก R2) 
+เรียกดูได้ทุก โฟลเดอร์ รวมจาก subdomain อื่น เพื่อนำลิงค์ไปใช่ร่วมกันได้ 
+จัดหมวดหมู่ และ pagination ให้รองรับกรณีมีภาพ/สื่อ มากขึ้น
+ · **Comments** (moderate pending/approved/rejected)
+
+Auth: JWT (HMAC-SHA256) ผ่าน `ADMIN_SECRET` 
+
+- **ทุก R2 key ของ TERRA ต้องขึ้นต้นด้วย `terra/`** — ป้องกันชนกับ key เดิมของ subdomain อื่น ๆ ใน bucket เดียวกัน
+- **Comment ต้องผ่าน honeypot + Turnstile + time-trap + spam score + rate limit ทุกครั้ง** 
+- โทนเนื้อหา: ภาษาไทยเป็นหลัก เสียง "พิวดี้ The Tech Mentor" 🦉 ตาม CLAUDE.md ระดับ global ของ PWD Vision Works

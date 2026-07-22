@@ -1,104 +1,276 @@
 <template>
-  <div class="page" v-if="post">
+  <!-- FOUND -->
+  <div v-if="post" class="page">
 
-    <!-- HEADER -->
-    <header class="post-header">
-      <div class="wrap">
-        <nav class="breadcrumb">
-          <RouterLink to="/" class="bc-link">TERRA</RouterLink>
-          <span class="bc-sep"> / </span>
-          <RouterLink to="/blog" class="bc-link">Build Log</RouterLink>
-          <span class="bc-sep"> / </span>
-          <span class="bc-current">{{ post.phase }}</span>
-        </nav>
-        <div class="post-meta-top">
-          <span class="phase-tag">{{ post.phase }} · {{ post.sprint }}</span>
-          <span class="diff-badge" :class="`diff-${post.difficulty}`">
-            Difficulty {{ post.difficulty }} — {{ diffLabel }}
-          </span>
+    <!-- NAV -->
+    <nav class="site-nav">
+      <div class="nav-inner">
+        <div class="nav-left">
+          <RouterLink to="/" class="nav-logo">
+            <span class="logo-hex">⬡</span>
+            <span class="logo-word">TERRA</span>
+          </RouterLink>
+          <div class="nav-links">
+            <RouterLink to="/" class="nav-link"><span class="ng">◉</span>HOME</RouterLink>
+            <a href="/blueprint" class="nav-link"><span class="ng">◧</span>BLUEPRINT</a>
+            <RouterLink to="/dashboard" class="nav-link"><span class="ng">▦</span>DASHBOARD</RouterLink>
+            <RouterLink to="/blog" class="nav-link active"><span class="ng">◎</span>BLOG</RouterLink>
+            <a href="/lab" class="nav-link"><span class="ng">⊟</span>LAB</a>
+          </div>
         </div>
-        <h1 class="post-title">{{ post.title }}</h1>
-        <p class="post-subtitle">{{ post.titleTh }}</p>
-        <div class="post-meta">
-          <span class="post-date">{{ formatDate(post.date) }}</span>
-          <span v-for="tag in post.tags" :key="tag" class="tag">{{ tag }}</span>
-        </div>
-      </div>
-    </header>
-
-    <!-- CONTENT -->
-    <div class="wrap content-wrap">
-      <!-- PRODUCT ASIDE -->
-      <aside class="product-aside" v-if="post.products.length">
-        <div class="aside-label">PRODUCTS IN THIS TUTORIAL</div>
-        <ul class="product-list">
-          <li v-for="p in post.products" :key="p.url">
-            <a :href="p.url" target="_blank" rel="noopener" class="product-link">
-              <span class="product-name">{{ p.name }}</span>
-              <span class="product-arrow">→</span>
-            </a>
-          </li>
-        </ul>
-        <div class="aside-note">ซื้อจาก pwdvisionworks.com — ร้านค้า IoT ของ TERRA team</div>
-      </aside>
-
-      <!-- ARTICLE -->
-      <article class="post-body" v-html="renderedContent" />
-    </div>
-
-    <!-- POST NAV -->
-    <nav class="post-nav">
-      <div class="wrap post-nav-inner">
-        <RouterLink v-if="prevPost" :to="`/blog/${prevPost.slug}`" class="nav-post prev">
-          <span class="nav-label">← บทก่อนหน้า</span>
-          <span class="nav-title">{{ prevPost.title }}</span>
-        </RouterLink>
-        <div v-else />
-        <RouterLink v-if="nextPost" :to="`/blog/${nextPost.slug}`" class="nav-post next">
-          <span class="nav-label">บทถัดไป →</span>
-          <span class="nav-title">{{ nextPost.title }}</span>
-        </RouterLink>
-        <div v-else />
+        <a href="https://pwdvisionworks.com" target="_blank" rel="noopener" class="nav-pwd">PWD VISION WORKS ⟶</a>
       </div>
     </nav>
 
-    <!-- FOOTER -->
-    <footer class="footer">
-      <div class="wrap footer-inner">
-        <RouterLink to="/blog" class="footer-back">← All Posts</RouterLink>
-        <a href="https://pwdvisionworks.com" target="_blank" rel="noopener" class="footer-link">pwdvisionworks.com</a>
+    <!-- POST BODY -->
+    <div class="post-wrap">
+
+      <!-- BREADCRUMB -->
+      <div class="breadcrumb">
+        <RouterLink to="/blog" class="bc-link">TERRA Lab</RouterLink>
+        <span class="bc-sep">›</span>
+        <span class="bc-cur">{{ epLabel }}</span>
       </div>
+
+      <!-- POST META -->
+      <div class="post-meta-row">
+        <span class="ep-label">{{ epLabel }}</span>
+        <span class="badge-pub">PUBLISHED</span>
+      </div>
+
+      <h1 class="post-title">{{ post.title }}</h1>
+
+      <div class="post-chips">
+        <span v-for="tag in post.tags" :key="tag" class="chip">{{ tag }}</span>
+      </div>
+      <div class="post-date">{{ formatDate(post.date) }} · {{ readTime }}</div>
+
+      <!-- HERO IMAGE -->
+      <div class="hero-img-wrap" v-if="post.coverImage">
+        <img :src="post.coverImage" :alt="post.title" class="hero-img" loading="eager" />
+      </div>
+
+      <!-- ARTICLE CONTENT -->
+      <article class="post-body" v-html="renderedContent" />
+
+      <!-- HARDWARE CALLOUT -->
+      <div v-if="post.products && post.products.length" class="hw-callout">
+        <div>
+          <div class="hw-label">HARDWARE USED IN THIS EPISODE</div>
+          <div v-for="p in post.products" :key="p.url" class="hw-product">{{ p.name }}</div>
+        </div>
+        <div class="hw-links">
+          <a
+            v-for="p in post.products"
+            :key="p.url"
+            :href="p.url"
+            target="_blank" rel="noopener"
+            class="hw-btn"
+          >ดูสินค้าที่ PWD Vision Works ⟶</a>
+        </div>
+      </div>
+
+      <!-- PREV / NEXT -->
+      <div class="post-nav">
+        <RouterLink v-if="prevPost" :to="`/blog/${prevPost.slug}`" class="nav-prev">
+          <div class="pn-label">← PREV</div>
+          <div class="pn-title">{{ prevPost.title }}</div>
+        </RouterLink>
+        <div v-else />
+        <RouterLink v-if="nextPost" :to="`/blog/${nextPost.slug}`" class="nav-next">
+          <div class="pn-label">NEXT →</div>
+          <div class="pn-title">{{ nextPost.title }}</div>
+        </RouterLink>
+        <div v-else />
+      </div>
+
+    </div>
+
+    <!-- COMMENTS -->
+    <section class="comments-section">
+      <div class="post-wrap">
+        <div class="cmt-header">
+          <h2 class="cmt-title">ความเห็น <span class="cmt-count" v-if="comments.length">({{ totalComments }})</span></h2>
+        </div>
+
+        <!-- Comment list -->
+        <div class="cmt-list" v-if="comments.length">
+          <div v-for="c in comments" :key="c.id" class="cmt-item">
+            <div class="cmt-avatar">{{ c.author[0]?.toUpperCase() }}</div>
+            <div class="cmt-body">
+              <div class="cmt-meta">
+                <span class="cmt-author">{{ c.author }}</span>
+                <span class="cmt-date">{{ fmtCmtDate(c.created_at) }}</span>
+              </div>
+              <p class="cmt-text">{{ c.content }}</p>
+              <button class="cmt-reply-btn" @click="startReply(c)">↩ ตอบกลับ</button>
+
+              <!-- Replies -->
+              <div v-if="c.replies?.length" class="reply-list">
+                <div v-for="r in c.replies" :key="r.id" class="cmt-item reply">
+                  <div class="cmt-avatar sm">{{ r.author[0]?.toUpperCase() }}</div>
+                  <div class="cmt-body">
+                    <div class="cmt-meta">
+                      <span class="cmt-author">{{ r.author }}</span>
+                      <span class="cmt-date">{{ fmtCmtDate(r.created_at) }}</span>
+                    </div>
+                    <p class="cmt-text">{{ r.content }}</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Inline reply form -->
+              <div v-if="replyTarget?.id === c.id" class="reply-form-wrap">
+                <CommentForm
+                  :post-slug="slug"
+                  :parent-id="c.id"
+                  :reply-to="c.author"
+                  @submitted="onReplySubmitted"
+                  @cancel="replyTarget = null"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p v-else-if="cmtLoaded" class="cmt-empty">ยังไม่มีความเห็น — เป็นคนแรกที่แสดงความคิดเห็น!</p>
+
+        <!-- Main comment form -->
+        <div class="cmt-form-wrap" v-if="!replyTarget">
+          <h3 class="cmt-form-title">แสดงความเห็น</h3>
+          <CommentForm :post-slug="slug" @submitted="onCommentSubmitted" />
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      TERRA © 2026 — an open build-in-public project by PWD Vision Works · MIT Licensed
     </footer>
 
   </div>
 
   <!-- 404 -->
-  <div class="page not-found" v-else>
-    <div class="wrap nf-wrap">
-      <RouterLink to="/blog" class="bc-link">← Back to Build Log</RouterLink>
+  <div v-else-if="!loadingApi" class="page nf-page">
+    <nav class="site-nav">
+      <div class="nav-inner">
+        <div class="nav-left">
+          <RouterLink to="/" class="nav-logo">
+            <span class="logo-hex">⬡</span>
+            <span class="logo-word">TERRA</span>
+          </RouterLink>
+        </div>
+        <a href="https://pwdvisionworks.com" target="_blank" rel="noopener" class="nav-pwd">PWD VISION WORKS ⟶</a>
+      </div>
+    </nav>
+    <div class="nf-wrap">
+      <div class="nf-code">404</div>
       <h1 class="nf-title">Post not found</h1>
-      <p class="nf-desc">This tutorial hasn't been published yet. Check back soon.</p>
+      <p class="nf-desc">บทความนี้ยังไม่ได้ publish หรือ URL อาจเปลี่ยนไป</p>
+      <RouterLink to="/blog" class="nf-back">← กลับ TERRA Lab</RouterLink>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
-import { posts, getPost } from '../data/posts'
+import { posts as staticPosts, getPost } from '../data/posts'
+import type { Post } from '../data/posts'
+import CommentForm from '../components/CommentForm.vue'
 
 const route = useRoute()
 const slug = computed(() => route.params.slug as string)
-const post = computed(() => getPost(slug.value))
 
-const currentIndex = computed(() => posts.findIndex(p => p.slug === slug.value))
-const prevPost = computed(() => currentIndex.value > 0 ? posts[currentIndex.value - 1] : null)
-const nextPost = computed(() => currentIndex.value < posts.length - 1 ? posts[currentIndex.value + 1] : null)
+const post = ref<Post | null>(null)
+const loadingApi = ref(false)
 
-const diffLabel = computed(() => (['', 'Beginner', 'Intermediate', 'Advanced', 'Expert'])[post.value?.difficulty ?? 1])
+async function resolvePost(s: string) {
+  const staticPost = getPost(s)
+  if (staticPost) { post.value = staticPost; return }
+  loadingApi.value = true
+  try {
+    const res = await fetch(`/api/post?slug=${encodeURIComponent(s)}`)
+    post.value = res.ok ? await res.json() : null
+  } catch { post.value = null }
+  finally { loadingApi.value = false }
+}
+
+onMounted(() => resolvePost(slug.value))
+watch(slug, resolvePost)
+
+const staticIndex = computed(() => staticPosts.findIndex(p => p.slug === slug.value))
+const prevPost = computed(() => staticIndex.value > 0 ? staticPosts[staticIndex.value - 1] : null)
+const nextPost = computed(() => staticIndex.value >= 0 && staticIndex.value < staticPosts.length - 1 ? staticPosts[staticIndex.value + 1] : null)
+
+const epLabel = computed(() => {
+  if (!post.value) return ''
+  const match = post.value.slug.match(/ep(\d+)/i)
+  if (match) return `EP${match[1].padStart(2, '0')}`
+  return (post.value.track || 'LOG').toUpperCase()
+})
+
+const readTime = computed(() => {
+  if (!post.value?.content) return '5 min read'
+  const words = post.value.content.trim().split(/\s+/).length
+  return `${Math.max(1, Math.round(words / 200))} min read`
+})
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })
+  try {
+    return new Date(iso).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })
+  } catch { return iso }
+}
+
+// ── Comments ──────────────────────────────────────────
+
+interface Comment {
+  id: number; parent_id: number | null; author: string; content: string; created_at: string
+  replies?: Comment[]
+}
+
+const comments   = ref<Comment[]>([])
+const cmtLoaded  = ref(false)
+const replyTarget = ref<Comment | null>(null)
+
+const totalComments = computed(() =>
+  comments.value.reduce((n, c) => n + 1 + (c.replies?.length ?? 0), 0)
+)
+
+async function loadComments(s: string) {
+  cmtLoaded.value = false
+  try {
+    const res = await fetch(`/api/comments?slug=${encodeURIComponent(s)}`)
+    if (res.ok) comments.value = await res.json()
+  } catch {}
+  cmtLoaded.value = true
+}
+
+watch(slug, s => { comments.value = []; loadComments(s) })
+onMounted(() => loadComments(slug.value))
+
+function fmtCmtDate(iso: string): string {
+  try {
+    return new Date(iso).toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  } catch { return iso }
+}
+
+function startReply(c: Comment) {
+  replyTarget.value = replyTarget.value?.id === c.id ? null : c
+}
+
+function onCommentSubmitted(approved: boolean, newCmt: Comment) {
+  if (approved) {
+    comments.value.push({ ...newCmt, replies: [] })
+  }
+}
+
+function onReplySubmitted(approved: boolean, newCmt: Comment) {
+  if (approved && replyTarget.value) {
+    const parent = comments.value.find(c => c.id === replyTarget.value!.id)
+    if (parent) { parent.replies ??= []; parent.replies.push(newCmt) }
+  }
+  replyTarget.value = null
 }
 
 function escapeHtml(str: string): string {
@@ -121,252 +293,388 @@ function renderMarkdown(md: string): string {
     .replace(/(<tr>.*<\/tr>\n?)+/gs, m => `<table class="md-table">${m}</table>`)
     .replace(/^- (.+)$/gm, '<li>$1</li>')
     .replace(/(<li>.*<\/li>\n?)+/gs, m => `<ul>${m}</ul>`)
+    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" class="post-img" loading="lazy" />')
     .replace(/\n{2,}/g, '</p><p>')
 }
 
 const renderedContent = computed(() => {
-  if (!post.value) return ''
+  if (!post.value?.content) return ''
   return `<p>${renderMarkdown(post.value.content)}</p>`
 })
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,900;1,9..144,400&family=Space+Mono:wght@400;700&family=Noto+Sans+Thai:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Sarabun:wght@400;500;600;700&display=swap');
 
-/* ─── CSS VARS on .page so they cascade in scoped styles ─── */
+/* ── TOKENS ── */
 .page {
-  --bg:       #f5f0e8;
-  --bg2:      #ede7d9;
-  --ink:      #1a1208;
-  --ink2:     #3d2e10;
-  --ink3:     #6b5335;
-  --terra:    #c05c1a;
-  --rule:     rgba(26, 18, 8, 0.12);
-  --code-bg:  #1a1208;
-  --code-fg:  #c8e6cc;
-  --mono:     'Space Mono', monospace;
-  --serif:    'Fraunces', Georgia, serif;
-  --thai:     'Noto Sans Thai', system-ui, sans-serif;
+  --bg-void:       #0e1008;
+  --bg-panel:      #161a0c;
+  --bg-surface:    #1e2414;
+  --bg-hover:      #252e18;
+  --border-dim:    rgba(140,160,80,0.14);
+  --border-card:   rgba(140,160,80,0.24);
+  --border-bright: rgba(180,200,80,0.55);
+  --cyan:          #c8a832;
+  --cyan-dim:      rgba(200,168,50,0.65);
+  --green:         #7ab648;
+  --green-dim:     rgba(122,182,72,0.15);
+  --amber:         #d4841a;
+  --text-primary:  rgba(235,225,200,0.94);
+  --text-secondary:rgba(197,187,160,0.68);
+  --text-muted:    rgba(150,140,110,0.55);
+  --mil-tan:       #c4a882;
+  --mil-sand:      #d9c9a8;
+  --font-display:  'Rajdhani', sans-serif;
+  --font-ui:       'Inter', sans-serif;
+  --font-data:     'JetBrains Mono', monospace;
+  --font-thai:     'Sarabun', sans-serif;
+  --radius-sm:     4px;
+  --radius-md:     8px;
+  --shadow-card:   0 1px 8px rgba(0,0,0,0.5);
 
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--thai);
-  font-size: 16px;
-  line-height: 1.75;
+  background: var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.6;
   min-height: 100vh;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+a { color: var(--cyan); text-decoration: none; }
+a:hover { color: var(--mil-sand); text-decoration: underline; }
 
-.wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px; }
+/* ── NAV (same as BlogView) ── */
+.site-nav {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-card);
+  height: 68px; display: flex; align-items: center;
+  padding: 0 32px;
+  backdrop-filter: blur(8px);
+}
+.nav-inner {
+  width: 100%; max-width: 1180px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.nav-left { display: flex; align-items: center; gap: 28px; }
+.nav-logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+.logo-hex { font-size: 22px; color: var(--cyan); }
+.logo-word {
+  font-family: var(--font-display); font-weight: 700; font-size: 22px;
+  letter-spacing: 0.08em; color: var(--text-primary);
+}
+.nav-links { display: flex; align-items: center; gap: 4px; }
+.nav-link {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 12px; border-radius: var(--radius-sm);
+  font-family: var(--font-ui); font-size: 12px; font-weight: 600;
+  letter-spacing: 0.06em; color: var(--text-secondary);
+  text-decoration: none; transition: color 0.2s, background 0.2s;
+}
+.nav-link:hover { color: var(--text-primary); background: var(--bg-hover); text-decoration: none; }
+.nav-link.active, .nav-link.router-link-active {
+  background: rgba(200,168,50,0.12);
+  border: 1px solid var(--border-card);
+  color: var(--text-primary);
+}
+.ng { color: var(--cyan); font-size: 13px; }
+.nav-pwd {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border: 1px solid var(--border-bright);
+  border-radius: var(--radius-sm); color: var(--cyan);
+  font-size: 12px; font-weight: 700; letter-spacing: 0.06em;
+  white-space: nowrap; text-decoration: none; transition: background 0.2s;
+}
+.nav-pwd:hover { background: rgba(200,168,50,0.08); text-decoration: none; }
 
-/* ─── HEADER ─── */
-.post-header {
-  border-bottom: 2px solid var(--ink);
-  padding: 36px 0 28px; background: var(--bg);
+/* ── POST LAYOUT ── */
+.post-wrap {
+  max-width: 820px; margin: 0 auto;
+  padding: 56px 32px 100px;
 }
 
+/* ── BREADCRUMB ── */
 .breadcrumb {
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.05em;
-  color: var(--ink3); margin-bottom: 18px;
-  display: flex; align-items: center; gap: 4px;
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-data); font-size: 12px;
+  color: var(--text-muted); margin-bottom: 24px;
 }
-.bc-link { color: var(--terra); text-decoration: none; }
+.bc-link { color: var(--cyan); }
 .bc-link:hover { text-decoration: underline; }
-.bc-sep { color: var(--ink3); }
-.bc-current { color: var(--ink3); }
+.bc-sep { color: var(--text-muted); }
+.bc-cur { color: var(--text-muted); }
 
-.post-meta-top {
-  display: flex; gap: 12px; align-items: center;
-  flex-wrap: wrap; margin-bottom: 18px;
+/* ── POST META ── */
+.post-meta-row {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
 }
-.phase-tag {
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em;
-  text-transform: uppercase; color: var(--terra);
-  background: rgba(192, 92, 26, 0.08); border: 1px solid rgba(192, 92, 26, 0.25);
-  padding: 3px 10px; border-radius: 2px;
+.ep-label {
+  font-family: var(--font-data); font-size: 12px;
+  letter-spacing: 0.1em; color: var(--cyan);
 }
-.diff-badge {
-  font-family: var(--mono); font-size: 10px;
-  padding: 3px 10px; border-radius: 2px; border: 1px solid currentColor;
-}
-.diff-1 { color: #2d6a2d; }
-.diff-2 { color: #5a7a1a; }
-.diff-3 { color: var(--terra); }
-.diff-4 { color: #8a1a1a; }
-
-h1.post-title {
-  font-family: var(--serif);
-  font-size: clamp(24px, 4vw, 38px);
-  font-weight: 900; color: var(--ink);
-  letter-spacing: -0.025em; line-height: 1.15;
-  margin-bottom: 10px;
-}
-.post-subtitle {
-  font-family: var(--serif); font-style: italic;
-  font-size: 16px; color: var(--ink3); margin-bottom: 18px;
-}
-.post-meta {
-  display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
-  font-family: var(--mono); font-size: 10px; color: var(--ink3);
-}
-.post-date { color: var(--ink3); }
-.tag {
-  background: var(--bg2); padding: 2px 8px;
-  border-radius: 2px; font-size: 9px;
+.badge-pub {
+  padding: 2px 8px; border-radius: var(--radius-sm);
+  font-family: var(--font-data); font-size: 10px; letter-spacing: 0.06em;
+  background: var(--green-dim); color: var(--green);
+  border: 1px solid rgba(122,182,72,0.35);
 }
 
-/* ─── CONTENT LAYOUT ─── */
-.content-wrap {
-  display: grid;
-  grid-template-columns: 1fr 260px;
-  gap: 40px; column-gap: 48px;
-  padding-top: 40px; padding-bottom: 48px;
-  align-items: start;
+.post-title {
+  font-family: var(--font-display); font-weight: 700;
+  font-size: clamp(28px,4vw,42px); line-height: 1.15;
+  color: var(--text-primary); margin: 0 0 16px;
 }
 
-/* ─── ASIDE ─── */
-.product-aside {
-  position: sticky; top: 20px;
-  border: 1px solid var(--rule);
-  border-top: 3px solid var(--terra);
-  background: #fff; order: 2;
-  overflow: hidden;
-}
-.aside-label {
-  font-family: var(--mono); font-size: 9px; letter-spacing: 0.2em;
-  text-transform: uppercase; color: var(--terra);
-  background: rgba(192, 92, 26, 0.06);
-  padding: 8px 16px; border-bottom: 1px solid var(--rule);
-}
-.product-list { list-style: none; padding: 0 16px; }
-.product-list li { border-bottom: 1px solid var(--rule); }
-.product-list li:last-child { border-bottom: none; }
-.product-link {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 11px 0; text-decoration: none; color: inherit;
-  gap: 8px; transition: color 0.2s;
-}
-.product-link:hover { color: var(--terra); }
-.product-name {
-  font-size: 13px; color: var(--ink2); flex: 1; line-height: 1.35;
-}
-.product-arrow { font-family: var(--mono); font-size: 13px; color: var(--terra); flex-shrink: 0; }
-.aside-note {
-  font-family: var(--mono); font-size: 9px; color: var(--ink3);
-  padding: 10px 16px; border-top: 1px solid var(--rule);
-  background: var(--bg2); line-height: 1.5;
+.post-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.chip {
+  padding: 2px 9px; border-radius: var(--radius-sm);
+  font-family: var(--font-data); font-size: 10px; letter-spacing: 0.05em;
+  background: rgba(200,168,50,0.12); color: var(--cyan);
+  border: 1px solid var(--border-card);
 }
 
-/* ─── ARTICLE BODY ─── */
-.post-body { order: 1; }
+.post-date {
+  font-family: var(--font-data); font-size: 12px;
+  color: var(--text-muted); margin-bottom: 32px;
+}
+
+/* ── HERO IMAGE ── */
+.hero-img-wrap {
+  border-radius: var(--radius-md); overflow: hidden;
+  margin-bottom: 36px;
+  border: 1px solid var(--border-card);
+}
+.hero-img {
+  display: block; width: 100%; max-height: 480px;
+  object-fit: cover;
+}
+
+/* ── ARTICLE BODY ── */
+.post-body { color: var(--text-secondary); }
 
 .post-body :deep(h2) {
-  font-family: var(--serif); font-size: 22px; font-weight: 700;
-  color: var(--ink); margin: 36px 0 14px;
-  padding-bottom: 8px; border-bottom: 1px solid var(--rule);
+  font-family: var(--font-display); font-weight: 600;
+  font-size: 20px; line-height: 1.3; color: var(--text-primary);
+  margin: 40px 0 10px;
 }
 .post-body :deep(h3) {
-  font-family: var(--serif); font-size: 17px; font-weight: 700;
-  color: var(--ink2); margin: 26px 0 10px;
+  font-family: var(--font-display); font-weight: 600;
+  font-size: 17px; color: var(--text-primary);
+  margin: 28px 0 8px;
 }
 .post-body :deep(p) {
-  margin-bottom: 18px; color: var(--ink2); line-height: 1.8;
+  margin-bottom: 18px; color: var(--text-secondary);
+  font-size: 15.5px; line-height: 1.75;
+  font-family: var(--font-thai);
 }
 .post-body :deep(p:empty) { display: none; }
-.post-body :deep(strong) { font-weight: 700; color: var(--ink); }
+.post-body :deep(strong) { font-weight: 700; color: var(--text-primary); }
+
 .post-body :deep(.inline-code) {
-  font-family: var(--mono); font-size: 13px;
-  background: var(--bg2); padding: 1px 6px;
-  border-radius: 2px; color: var(--terra);
+  font-family: var(--font-data); font-size: 13px;
+  background: var(--bg-surface); padding: 2px 7px;
+  border-radius: var(--radius-sm); color: var(--mil-sand);
+  border: 1px solid var(--border-card);
 }
 .post-body :deep(.code-block) {
-  background: var(--code-bg); border-radius: 4px;
-  padding: 18px 20px; margin: 20px 0; overflow-x: auto;
-  position: relative;
+  margin: 0 0 24px; padding: 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-sm);
+  overflow-x: auto; position: relative;
 }
 .post-body :deep(.code-block)::before {
   content: attr(data-lang);
-  position: absolute; top: 8px; right: 12px;
-  font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
-  text-transform: uppercase; color: rgba(200, 230, 204, 0.35);
+  position: absolute; top: 8px; right: 14px;
+  font-family: var(--font-data); font-size: 9px;
+  letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--text-muted);
 }
 .post-body :deep(.code-block code) {
-  font-family: var(--mono); font-size: 13px; line-height: 1.65;
-  color: var(--code-fg); background: none; padding: 0; border-radius: 0;
+  font-family: var(--font-data); font-size: 13px;
+  line-height: 1.65; color: var(--mil-sand);
+  background: none; padding: 0; white-space: pre;
 }
-.post-body :deep(ul) {
-  padding-left: 22px; margin-bottom: 18px;
-}
+
+.post-body :deep(ul) { padding-left: 22px; margin-bottom: 18px; }
 .post-body :deep(li) {
-  margin-bottom: 6px; color: var(--ink2); line-height: 1.65;
+  margin-bottom: 6px; color: var(--text-secondary);
+  line-height: 1.7; font-family: var(--font-thai);
 }
+
 .post-body :deep(.md-table) {
-  width: 100%; border-collapse: collapse; margin: 20px 0;
-  font-size: 14px; border: 1px solid var(--rule);
+  width: 100%; border-collapse: collapse; margin: 24px 0;
+  font-size: 14px; border: 1px solid var(--border-card);
 }
 .post-body :deep(.md-table td) {
-  padding: 9px 14px; border: 1px solid var(--rule); color: var(--ink2);
+  padding: 9px 14px; border: 1px solid var(--border-card);
+  color: var(--text-secondary);
 }
 .post-body :deep(.md-table tr:first-child td) {
-  background: var(--bg2); font-family: var(--mono); font-size: 11px;
-  font-weight: 700; color: var(--ink3); text-transform: uppercase;
-  letter-spacing: 0.05em;
+  background: var(--bg-surface); font-family: var(--font-data);
+  font-size: 10px; font-weight: 700; color: var(--cyan);
+  text-transform: uppercase; letter-spacing: 0.08em;
+}
+.post-body :deep(.md-table tr:hover td) { background: var(--bg-hover); }
+
+.post-body :deep(.post-img) {
+  display: block; max-width: 100%; height: auto;
+  border-radius: var(--radius-md); margin: 28px 0;
+  border: 1px solid var(--border-card);
 }
 
-/* ─── POST NAV ─── */
+/* ── HARDWARE CALLOUT ── */
+.hw-callout {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+  padding: 20px 24px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  margin: 36px 0;
+}
+.hw-label {
+  font-family: var(--font-data); font-size: 10px;
+  letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 4px;
+}
+.hw-product {
+  font-family: var(--font-display); font-weight: 600;
+  font-size: 17px; color: var(--text-primary);
+}
+.hw-links { display: flex; flex-direction: column; gap: 8px; }
+.hw-btn {
+  padding: 9px 18px; border-radius: var(--radius-sm);
+  background: rgba(200,168,50,0.15);
+  border: 1px solid var(--border-bright);
+  color: var(--cyan); font-weight: 700; font-size: 12px;
+  white-space: nowrap; text-decoration: none; transition: background 0.2s;
+}
+.hw-btn:hover { background: rgba(200,168,50,0.25); text-decoration: none; }
+
+/* ── PREV / NEXT ── */
 .post-nav {
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-  padding: 24px 0; background: #fff;
+  display: flex; justify-content: space-between; gap: 16px;
+  margin-top: 48px; padding-top: 24px;
+  border-top: 1px solid var(--border-card);
 }
-.post-nav-inner {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+.nav-prev, .nav-next {
+  cursor: pointer; max-width: 48%;
+  text-decoration: none; transition: opacity 0.2s;
 }
-.nav-post {
-  text-decoration: none; color: inherit;
-  padding: 14px 16px; border: 1px solid var(--rule);
-  background: var(--bg); transition: border-color 0.2s;
-  display: flex; flex-direction: column; gap: 5px;
+.nav-next { text-align: right; margin-left: auto; }
+.nav-prev:hover, .nav-next:hover { opacity: 0.8; text-decoration: none; }
+.pn-label {
+  font-family: var(--font-data); font-size: 10px;
+  color: var(--text-muted); margin-bottom: 4px;
 }
-.nav-post:hover { border-color: var(--terra); }
-.nav-post.next { text-align: right; }
-.nav-label { font-family: var(--mono); font-size: 10px; color: var(--terra); letter-spacing: 0.08em; }
-.nav-title { font-family: var(--serif); font-size: 14px; color: var(--ink2); line-height: 1.3; }
+.pn-title { color: var(--cyan); font-size: 14px; font-weight: 600; }
 
-/* ─── NOT FOUND ─── */
-.not-found { padding: 80px 0; }
-.nf-wrap { padding-top: 60px; }
+/* ── FOOTER ── */
+.site-footer {
+  padding: 32px; text-align: center;
+  color: var(--text-muted); font-size: 12px;
+  font-family: var(--font-data);
+  border-top: 1px solid var(--border-dim);
+}
+
+/* ── 404 ── */
+.nf-page { min-height: 100vh; }
+.nf-wrap { max-width: 820px; margin: 0 auto; padding: 80px 32px; }
+.nf-code {
+  font-family: var(--font-data); font-size: 80px; font-weight: 700;
+  color: var(--border-card); line-height: 1; margin-bottom: 20px;
+}
 .nf-title {
-  font-family: var(--serif); font-size: 36px; font-weight: 900;
-  margin: 18px 0 10px;
+  font-family: var(--font-display); font-size: 28px; font-weight: 700;
+  color: var(--text-primary); margin-bottom: 10px;
 }
-.nf-desc { color: var(--ink3); font-size: 15px; }
+.nf-desc { color: var(--text-secondary); font-size: 15px; margin-bottom: 28px; }
+.nf-back {
+  font-family: var(--font-data); font-size: 12px; color: var(--cyan);
+}
+.nf-back:hover { text-decoration: underline; }
 
-/* ─── FOOTER ─── */
-.footer { padding: 24px 0; border-top: 1px solid var(--rule); }
-.footer-inner {
-  display: flex; align-items: center;
-  justify-content: space-between; gap: 16px;
+/* ── COMMENTS ── */
+.comments-section {
+  border-top: 1px solid var(--border-dim);
+  padding: 56px 0 80px;
 }
-.footer-back {
-  font-family: var(--mono); font-size: 11px;
-  color: var(--ink3); text-decoration: none;
+.cmt-header { margin-bottom: 28px; }
+.cmt-title {
+  font-family: var(--font-display); font-weight: 600;
+  font-size: 20px; color: var(--text-primary);
 }
-.footer-back:hover { color: var(--terra); }
-.footer-link {
-  font-family: var(--mono); font-size: 11px;
-  color: var(--terra); text-decoration: none;
+.cmt-count {
+  font-family: var(--font-data); font-size: 13px;
+  color: var(--text-muted); font-weight: 400;
 }
-.footer-link:hover { text-decoration: underline; }
 
-/* ─── RESPONSIVE ─── */
-@media (max-width: 768px) {
-  .content-wrap {
-    grid-template-columns: 1fr;
-  }
-  .product-aside { order: -1; position: static; }
-  .post-nav-inner { grid-template-columns: 1fr; }
-  .nav-post.next { text-align: left; }
+.cmt-list { display: flex; flex-direction: column; gap: 24px; margin-bottom: 40px; }
+
+.cmt-item { display: flex; gap: 12px; }
+.cmt-item.reply { margin-top: 12px; }
+
+.cmt-avatar {
+  width: 36px; height: 36px; flex-shrink: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-weight: 700;
+  font-size: 15px; color: var(--olive, #8ca050);
+}
+.cmt-avatar.sm { width: 28px; height: 28px; font-size: 12px; }
+
+.cmt-body { flex: 1; min-width: 0; }
+.cmt-meta { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.cmt-author { font-weight: 600; font-size: 14px; color: var(--text-primary); }
+.cmt-date { font-family: var(--font-data); font-size: 11px; color: var(--text-muted); }
+.cmt-text {
+  font-family: var(--font-thai); font-size: 14.5px; line-height: 1.7;
+  color: var(--text-secondary); word-break: break-word; white-space: pre-wrap;
+  margin-bottom: 8px;
+}
+.cmt-reply-btn {
+  background: none; border: none; cursor: pointer;
+  font-size: 11px; color: var(--text-muted); letter-spacing: 0.04em;
+  padding: 0; transition: color 0.15s;
+}
+.cmt-reply-btn:hover { color: var(--olive, #8ca050); }
+
+.reply-list {
+  margin-top: 12px; padding-top: 12px;
+  border-top: 1px solid var(--border-dim);
+  display: flex; flex-direction: column; gap: 16px;
+}
+.reply-form-wrap {
+  margin-top: 14px; padding: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: 6px;
+}
+
+.cmt-empty {
+  font-family: var(--font-data); font-size: 12px;
+  color: var(--text-muted); padding: 20px 0;
+}
+
+.cmt-form-wrap {
+  margin-top: 40px; padding-top: 32px;
+  border-top: 1px solid var(--border-card);
+}
+.cmt-form-title {
+  font-family: var(--font-display); font-weight: 600;
+  font-size: 17px; color: var(--text-primary); margin-bottom: 18px;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) { .nav-links { display: none; } }
+@media (max-width: 640px) {
+  .site-nav { padding: 0 16px; }
+  .post-wrap { padding: 32px 16px 64px; }
+  .post-nav { flex-direction: column; }
+  .nav-next { text-align: left; margin-left: 0; }
 }
 </style>

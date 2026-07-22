@@ -24,11 +24,11 @@
 			"remote": true
 		}
 	],
-	// R2 — terra-media bucket already exists
+	// R2 — shared ecosystem bucket (pwd-bucket), all terra keys prefixed terra/
 	"r2_buckets": [
 		{
 			"binding": "R2",
-			"bucket_name": "terra-media"
+			"bucket_name": "pwd-bucket"
 		}
 	]
 	// Admin password — set via: npx wrangler secret put ADMIN_SECRET

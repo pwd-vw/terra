@@ -56,7 +56,7 @@
           <div v-else class="post-list">
             <div v-for="p in adminPosts" :key="p.id" class="post-row">
               <div class="post-row-info">
-                <span class="track-badge" :class="p.track || 'log'">{{ p.track || 'log' }}</span>
+                <span class="track-badge" :class="p.track || 'field'">{{ p.track || 'field' }}</span>
                 <div class="post-row-title">{{ p.title }}</div>
                 <div class="post-row-meta">{{ p.slug }} · {{ p.date }}</div>
               </div>
@@ -89,10 +89,10 @@
               <div class="form-field">
                 <label class="field-label">Track</label>
                 <select v-model="editingPost.track" class="field-input">
-                  <option value="">log (ไม่มี track)</option>
-                  <option value="rust">rust — ESP32+Rust</option>
-                  <option value="rpi">rpi — Raspberry Pi</option>
-                  <option value="log">log — Project Log</option>
+                  <option value="">field (ไม่มี track)</option>
+                  <option value="kit">kit — Build Log (แกะกล่อง ติดตั้ง ทดสอบฮาร์ดแวร์)</option>
+                  <option value="model">model — AI Lab (dataset, accuracy, IoT farm)</option>
+                  <option value="field">field — Field Application (sensor data จากพื้นที่จริง)</option>
                 </select>
               </div>
               <div class="form-field">
@@ -112,8 +112,8 @@
             <!-- Slug + Phase + Sprint -->
             <div class="form-row two-col">
               <div class="form-field">
-                <label class="field-label">Slug <span class="field-hint">เช่น rust/ep05-mqtt</span></label>
-                <input v-model="editingPost.slug" class="field-input mono" placeholder="rust/ep05-mqtt" />
+                <label class="field-label">Slug <span class="field-hint">เช่น kit/ep05-mqtt หรือ model/exp01-dataset</span></label>
+                <input v-model="editingPost.slug" class="field-input mono" placeholder="kit/ep05-mqtt" />
                 <span class="slug-preview">/blog/{{ editingPost.slug || 'slug' }}</span>
               </div>
               <div class="form-field">
@@ -149,11 +149,69 @@
               <textarea v-model="editingPost.excerpt" class="field-input" rows="3" placeholder="สรุปสั้น ๆ ของบทความ (แสดงใน Blog listing)" />
             </div>
 
+            <!-- Cover Image -->
+            <div class="form-field">
+              <label class="field-label">Cover Image URL <span class="field-hint">ใช้ URL จาก Media Library หรือ asset.bs4u-tech.com</span></label>
+              <div class="cover-input-row">
+                <input v-model="editingPost.coverImage" class="field-input mono" placeholder="https://asset.bs4u-tech.com/terra/kit/ep05/cover.webp" />
+                <button v-if="editingPost.coverImage" type="button" class="btn-icon" @click="editingPost.coverImage = ''">✕</button>
+              </div>
+              <div v-if="editingPost.coverImage" class="cover-preview">
+                <img :src="editingPost.coverImage" alt="cover preview" class="cover-thumb" @error="(e) => (e.target as HTMLImageElement).style.display='none'" />
+              </div>
+            </div>
+
             <!-- Tags -->
             <div class="form-field">
               <label class="field-label">Tags <span class="field-hint">คั่นด้วยจุลภาค</span></label>
               <input v-model="tagsInput" class="field-input" placeholder="ESP32, Rust, MQTT, IoT" />
             </div>
+
+            <!-- SEO -->
+            <details class="seo-section">
+              <summary class="field-label seo-summary">SEO / GEO Optimization <span class="field-hint">สำหรับ Google, AI Search (Perplexity, ChatGPT)</span></summary>
+              <div class="seo-fields">
+                <div class="form-field">
+                  <label class="field-label">
+                    SEO Title
+                    <span class="field-hint">ปล่อยว่าง = ใช้ Title อัตโนมัติ</span>
+                    <span class="char-count" :class="{ warn: editingPost.seoTitle.length > 60 }">
+                      {{ editingPost.seoTitle.length }}/60
+                    </span>
+                  </label>
+                  <input
+                    v-model="editingPost.seoTitle"
+                    class="field-input"
+                    placeholder="EP01: ESP32-S3 + Rust — ติดตั้ง Toolchain | TERRA"
+                    maxlength="120"
+                  />
+                  <div class="seo-preview-title" v-if="editingPost.seoTitle || editingPost.title">
+                    {{ editingPost.seoTitle || (editingPost.title + ' | TERRA by PWD Vision Works') }}
+                  </div>
+                </div>
+                <div class="form-field">
+                  <label class="field-label">
+                    Meta Description
+                    <span class="field-hint">ปล่อยว่าง = ใช้ Excerpt อัตโนมัติ</span>
+                    <span class="char-count" :class="{ warn: editingPost.seoDescription.length > 160 }">
+                      {{ editingPost.seoDescription.length }}/160
+                    </span>
+                  </label>
+                  <textarea
+                    v-model="editingPost.seoDescription"
+                    class="field-input"
+                    rows="3"
+                    placeholder="สรุปบทความ ≤160 ตัวอักษร — แสดงใน Google snippet และ AI search results"
+                    maxlength="320"
+                  />
+                  <div class="seo-autofill-row">
+                    <button type="button" class="btn-ghost sm" @click="editingPost.seoDescription = editingPost.excerpt.slice(0, 160)">
+                      ← จาก Excerpt
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </details>
 
             <!-- Content -->
             <div class="form-field">
@@ -201,7 +259,7 @@
         <!-- ── UPLOAD TAB ─────────────────────────────── -->
         <section v-if="tab === 'upload'" class="upload-section">
           <div class="sec-label">UPLOAD IMAGE TO R2</div>
-          <p class="sec-hint">JPG/PNG → แปลงเป็น WebP อัตโนมัติ · SVG/GIF เก็บไฟล์เดิม · max 10 MB</p>
+          <p class="sec-hint">JPG/PNG → แปลงเป็น WebP อัตโนมัติ · SVG/GIF เก็บไฟล์เดิม · max 10 MB · เก็บใน pwd-bucket/terra/</p>
 
           <!-- File picker -->
           <div class="drop-zone" :class="{ 'has-file': uploadFile || converting }" @click="!converting && triggerFilePick()">
@@ -237,9 +295,9 @@
             <div class="form-field">
               <label class="field-label">Track</label>
               <select v-model="uploadTrack" class="field-input">
-                <option value="rust">rust</option>
-                <option value="rpi">rpi</option>
-                <option value="log">log</option>
+                <option value="kit">kit — Build Log</option>
+                <option value="model">model — AI Lab</option>
+                <option value="field">field — Field Application</option>
               </select>
             </div>
             <div class="form-field">
@@ -247,11 +305,17 @@
               <input v-model="uploadSlug" class="field-input mono" placeholder="ep05-mqtt" />
             </div>
           </div>
-          <div class="form-field">
-            <label class="field-label">
-              Filename <span class="field-hint">ไม่ต้องใส่ extension — ระบบเติมให้อัตโนมัติ (.webp / .svg / .gif)</span>
-            </label>
-            <input v-model="uploadName" class="field-input mono" placeholder="wiring-diagram" />
+          <div class="form-row two-col">
+            <div class="form-field">
+              <label class="field-label">
+                Filename <span class="field-hint">ไม่ต้องใส่ extension</span>
+              </label>
+              <input v-model="uploadName" class="field-input mono" placeholder="wiring-diagram" />
+            </div>
+            <div class="form-field">
+              <label class="field-label">Alt Text <span class="field-hint">คำอธิบายภาพ (SEO + accessibility)</span></label>
+              <input v-model="uploadAltText" class="field-input" placeholder="วงจรต่อ DHT11 กับ ESP32-S3" />
+            </div>
           </div>
 
           <button class="btn-primary upload-btn" @click="uploadImage" :disabled="!uploadFile || uploading || converting">
@@ -285,11 +349,33 @@
           <div class="section-head">
             <div>
               <div class="sec-label">MEDIA LIBRARY — R2</div>
-              <p class="sec-hint">terra-media · media.bs4u-tech.com · {{ mediaItems.length }} files</p>
+              <p class="sec-hint">pwd-bucket · asset.bs4u-tech.com · {{ mediaItems.length }} files</p>
             </div>
             <button class="btn-primary" @click="loadMedia" :disabled="mediaLoading">
               {{ mediaLoading ? 'Loading…' : '↻ Refresh' }}
             </button>
+          </div>
+
+          <!-- Prefix browser -->
+          <div class="prefix-row">
+            <span class="field-label" style="flex-shrink:0">โฟลเดอร์</span>
+            <div class="prefix-chips">
+              <button
+                v-for="p in knownPrefixes" :key="p.value"
+                class="filter-chip"
+                :class="{ active: mediaPrefix === p.value }"
+                @click="setPrefix(p.value)"
+              >{{ p.label }}</button>
+            </div>
+            <div class="prefix-custom-row">
+              <input
+                v-model="mediaPrefixInput"
+                class="field-input mono prefix-input"
+                placeholder="custom prefix…"
+                @keydown.enter="setPrefix(mediaPrefixInput)"
+              />
+              <button class="btn-ghost sm" @click="setPrefix(mediaPrefixInput)">Browse</button>
+            </div>
           </div>
 
           <!-- Track filter chips -->
@@ -299,7 +385,7 @@
               class="filter-chip"
               :class="{ active: mediaFilterActive === f }"
               @click="mediaFilterActive = f"
-            >{{ f === 'all' ? 'All' : f }}</button>
+            >{{ f === 'all' ? 'ทั้งหมด' : f }}</button>
           </div>
 
           <div v-if="mediaLoading" class="loading">กำลังโหลดรายการไฟล์…</div>
@@ -340,6 +426,16 @@
                     </button>
                   </div>
                 </div>
+                <!-- Set as cover -->
+                <div v-if="editingPost" class="media-row">
+                  <button
+                    class="btn-set-cover"
+                    :class="{ active: editingPost.coverImage === item.url }"
+                    @click="editingPost.coverImage = item.url; switchTab('posts')"
+                  >
+                    {{ editingPost.coverImage === item.url ? '✓ ใช้เป็นภาพปกอยู่แล้ว' : '🖼 ตั้งเป็นภาพปก' }}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -347,6 +443,48 @@
           <!-- Load more -->
           <div v-if="mediaCursor" class="load-more-row">
             <button class="btn-ghost" @click="loadMore" :disabled="mediaLoading">Load more…</button>
+          </div>
+        </section>
+
+        <!-- ── COMMENTS TAB ──────────────────────────────── -->
+        <section v-if="tab === 'comments'" class="comments-mod-section">
+          <div class="section-head">
+            <div>
+              <div class="sec-label">COMMENT MODERATION</div>
+              <p class="sec-hint">รีวิวและอนุมัติความเห็นจากผู้อ่าน · pending: {{ pendingCount }}</p>
+            </div>
+            <button class="btn-primary" @click="loadComments" :disabled="cmtLoading">
+              {{ cmtLoading ? 'Loading…' : '↻ Refresh' }}
+            </button>
+          </div>
+
+          <!-- Status filter -->
+          <div class="cmt-status-tabs">
+            <button
+              v-for="s in (['pending','approved','rejected'] as const)" :key="s"
+              class="filter-chip" :class="{ active: cmtStatus === s }"
+              @click="cmtStatus = s"
+            >{{ s === 'pending' ? `รอตรวจสอบ (${pendingCount})` : s === 'approved' ? 'อนุมัติแล้ว' : 'ปฏิเสธแล้ว' }}</button>
+          </div>
+
+          <div v-if="cmtLoading" class="loading">กำลังโหลด…</div>
+          <div v-else-if="adminComments.length === 0" class="empty-state">ไม่มีความเห็นในสถานะนี้</div>
+          <div v-else class="cmt-mod-list">
+            <div v-for="c in adminComments" :key="c.id" class="cmt-mod-card">
+              <div class="cmt-mod-head">
+                <span class="cmt-mod-author">{{ c.author }}</span>
+                <a :href="`/blog/${c.post_slug}`" target="_blank" class="cmt-mod-slug">{{ c.post_slug }}</a>
+                <span v-if="c.parent_id" class="cmt-mod-badge reply">reply</span>
+                <span class="cmt-mod-score" :class="{ warn: c.spam_score > 30 }">score {{ c.spam_score }}</span>
+                <span class="cmt-mod-date">{{ fmtCmtDate(c.created_at) }}</span>
+              </div>
+              <p class="cmt-mod-content">{{ c.content }}</p>
+              <div class="cmt-mod-actions">
+                <button v-if="c.approved !== 1" class="btn-approve" @click="moderateComment(c.id, 1)">✓ อนุมัติ</button>
+                <button v-if="c.approved !== 2" class="btn-reject"  @click="moderateComment(c.id, 2)">✕ ปฏิเสธ</button>
+                <button class="btn-icon danger" @click="deleteComment(c.id)">🗑 ลบ</button>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -365,6 +503,10 @@
         <button class="tab-btn" :class="{ active: tab === 'media' }" @click="switchTab('media')">
           <span class="tab-icon">🗂</span>
           <span class="tab-label">Media</span>
+        </button>
+        <button class="tab-btn" :class="{ active: tab === 'comments' }" @click="switchTab('comments')">
+          <span class="tab-icon">💬</span>
+          <span class="tab-label">Comments<span v-if="pendingCount" class="tab-badge">{{ pendingCount }}</span></span>
         </button>
       </nav>
     </template>
@@ -388,6 +530,9 @@ interface AdminPost {
   date: string
   difficulty: number
   excerpt: string
+  coverImage: string
+  seoTitle: string
+  seoDescription: string
   content: string
   tags: string[]
   products: { name: string; url: string }[]
@@ -449,7 +594,15 @@ const mediaItems        = ref<MediaItem[]>([])
 const mediaLoading      = ref(false)
 const mediaCursor       = ref<string | undefined>(undefined)
 const mediaFilterActive = ref('all')
-const mediaFilters      = computed(() => {
+const mediaPrefix       = ref('terra/')
+const mediaPrefixInput  = ref('')
+
+const knownPrefixes = [
+  { label: 'TERRA (terra/)',  value: 'terra/' },
+  { label: 'ทั้งหมด (all)',    value: '' },
+]
+
+const mediaFilters = computed(() => {
   const tracks = new Set(mediaItems.value.map(i => i.track))
   return ['all', ...tracks]
 })
@@ -459,12 +612,21 @@ const filteredMedia = computed(() =>
     : mediaItems.value.filter(i => i.track === mediaFilterActive.value)
 )
 
+function setPrefix(p: string) {
+  mediaPrefix.value = p
+  mediaPrefixInput.value = p
+  mediaFilterActive.value = 'all'
+  loadMedia()
+}
+
 async function loadMedia() {
   mediaLoading.value = true
   mediaItems.value = []
   mediaCursor.value = undefined
   try {
-    const res = await api('/media')
+    const params = new URLSearchParams()
+    if (mediaPrefix.value) params.set('prefix', mediaPrefix.value)
+    const res = await api(`/media${params.size ? '?' + params : ''}`)
     if (!res.ok) return
     const data = await res.json() as { items: MediaItem[]; truncated: boolean; cursor?: string }
     mediaItems.value = data.items
@@ -476,7 +638,9 @@ async function loadMore() {
   if (!mediaCursor.value) return
   mediaLoading.value = true
   try {
-    const res = await api(`/media?cursor=${encodeURIComponent(mediaCursor.value)}`)
+    const params = new URLSearchParams({ cursor: mediaCursor.value })
+    if (mediaPrefix.value) params.set('prefix', mediaPrefix.value)
+    const res = await api(`/media?${params}`)
     if (!res.ok) return
     const data = await res.json() as { items: MediaItem[]; truncated: boolean; cursor?: string }
     mediaItems.value.push(...data.items)
@@ -504,14 +668,60 @@ function fmtSize(bytes: number): string {
 
 // ── Tab state ─────────────────────────────────────────────
 
-type Tab = 'posts' | 'upload' | 'media'
+type Tab = 'posts' | 'upload' | 'media' | 'comments'
 const tab = ref<Tab>('posts')
 
 function switchTab(t: Tab) {
   tab.value = t
   if (t === 'posts' && editingPost.value) cancelEdit()
   if (t === 'media' && mediaItems.value.length === 0) loadMedia()
+  if (t === 'comments' && adminComments.value.length === 0) loadComments()
 }
+
+// ── Admin Comments ────────────────────────────────────
+
+interface AdminComment {
+  id: number; post_slug: string; parent_id: number | null
+  author: string; content: string; approved: number; spam_score: number; created_at: string
+}
+
+const adminComments   = ref<AdminComment[]>([])
+const cmtStatus       = ref<'pending' | 'approved' | 'rejected'>('pending')
+const cmtLoading      = ref(false)
+const pendingCount    = ref(0)
+
+async function loadComments() {
+  cmtLoading.value = true
+  try {
+    const res = await api(`/comments?status=${cmtStatus.value}`)
+    if (res.ok) adminComments.value = await res.json()
+  } finally { cmtLoading.value = false }
+}
+
+async function loadPendingCount() {
+  try {
+    const res = await api('/comments/pending-count')
+    if (res.ok) pendingCount.value = (await res.json()).count ?? 0
+  } catch {}
+}
+
+async function moderateComment(id: number, approved: number) {
+  await api(`/comments/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ approved }) })
+  adminComments.value = adminComments.value.filter(c => c.id !== id)
+  if (approved === 1 || approved === 2) pendingCount.value = Math.max(0, pendingCount.value - 1)
+}
+
+async function deleteComment(id: number) {
+  if (!confirm('ลบความเห็นนี้?')) return
+  await api(`/comments/${id}`, { method: 'DELETE' })
+  adminComments.value = adminComments.value.filter(c => c.id !== id)
+}
+
+function fmtCmtDate(iso: string) {
+  try { return new Date(iso).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) } catch { return iso }
+}
+
+watch(cmtStatus, () => { adminComments.value = []; loadComments() })
 
 // ── Posts ─────────────────────────────────────────────────
 
@@ -540,7 +750,7 @@ function openNewPost() {
   editingPost.value = {
     slug: '', track: '', phase: 'Phase 0', sprint: 'S1',
     title: '', titleTh: '', date: new Date().toISOString().slice(0, 10),
-    difficulty: 2, excerpt: '', content: '', tags: [], products: [], published: true,
+    difficulty: 2, excerpt: '', coverImage: '', seoTitle: '', seoDescription: '', content: '', tags: [], products: [], published: true,
   }
   tagsInput.value = ''
 }
@@ -601,17 +811,18 @@ function insertMd(before: string, after: string) {
 
 // ── Upload ────────────────────────────────────────────────
 
-const fileInput     = ref<HTMLInputElement | null>(null)
-const uploadFile    = ref<File | null>(null)
-const uploadPreview = ref('')
-const uploadTrack   = ref('rust')
-const uploadSlug    = ref('')
-const uploadName    = ref('')
-const uploading     = ref(false)
-const converting    = ref(false)
+const fileInput      = ref<HTMLInputElement | null>(null)
+const uploadFile     = ref<File | null>(null)
+const uploadPreview  = ref('')
+const uploadTrack    = ref('kit')
+const uploadSlug     = ref('')
+const uploadName     = ref('')
+const uploadAltText  = ref('')
+const uploading      = ref(false)
+const converting     = ref(false)
 const conversionInfo = ref('')
-const uploadResult  = ref<UploadResult | null>(null)
-const copied        = ref('')
+const uploadResult   = ref<UploadResult | null>(null)
+const copied         = ref('')
 
 function triggerFilePick() { fileInput.value?.click() }
 
@@ -696,10 +907,11 @@ async function uploadImage() {
   uploadResult.value = null
   try {
     const form = new FormData()
-    form.append('file',  uploadFile.value)
-    form.append('track', uploadTrack.value)
-    form.append('slug',  uploadSlug.value || 'misc')
-    form.append('name',  uploadName.value || 'image')
+    form.append('file',    uploadFile.value)
+    form.append('track',   uploadTrack.value)
+    form.append('slug',    uploadSlug.value || 'misc')
+    form.append('name',    uploadName.value || 'image')
+    form.append('altText', uploadAltText.value)
     const res = await api('/upload', { method: 'POST', body: form })
     if (!res.ok) { alert(`Upload ล้มเหลว (${res.status})`); return }
     uploadResult.value = await res.json()
@@ -714,7 +926,7 @@ async function copy(text: string, key = 'url') {
 
 // ── Init ──────────────────────────────────────────────────
 
-onMounted(() => { if (authed.value) loadPosts() })
+onMounted(() => { if (authed.value) { loadPosts(); loadPendingCount() } })
 watch(authed, (v) => { if (v) loadPosts() })
 </script>
 
@@ -990,9 +1202,9 @@ select.field-input { padding-right: 36px; background-image: url("data:image/svg+
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em;
   text-transform: uppercase; padding: 2px 7px; border-radius: 2px; display: inline-block; margin-bottom: 4px;
 }
-.track-badge.rust { background: rgba(45,255,114,.12); color: var(--green); border: 1px solid rgba(45,255,114,.25); }
-.track-badge.rpi  { background: rgba(77,201,255,.12); color: var(--blue); border: 1px solid rgba(77,201,255,.25); }
-.track-badge.log  { background: rgba(255,165,0,.12); color: var(--amber); border: 1px solid rgba(255,165,0,.25); }
+.track-badge.kit   { background: rgba(45,255,114,.12); color: var(--green); border: 1px solid rgba(45,255,114,.25); }
+.track-badge.model { background: rgba(77,201,255,.12); color: var(--blue);  border: 1px solid rgba(77,201,255,.25); }
+.track-badge.field { background: rgba(255,165,0,.12);  color: var(--amber); border: 1px solid rgba(255,165,0,.25); }
 
 .post-status {
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
@@ -1063,6 +1275,15 @@ select.field-input { padding-right: 36px; background-image: url("data:image/svg+
 
 /* ─── MEDIA LIBRARY ─── */
 .media-section { display: flex; flex-direction: column; gap: 16px; }
+
+.prefix-row {
+  display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap;
+  padding: 12px 14px;
+  background: var(--bg2); border: 1px solid var(--border2); border-radius: 4px;
+}
+.prefix-chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+.prefix-custom-row { display: flex; gap: 6px; align-items: center; }
+.prefix-input { width: 180px !important; font-size: 12px !important; padding: 6px 10px !important; }
 
 .media-filters { display: flex; gap: 8px; flex-wrap: wrap; }
 .filter-chip {
@@ -1139,6 +1360,118 @@ select.field-input { padding-right: 36px; background-image: url("data:image/svg+
 .media-url-input { font-size: 11px !important; padding: 7px 10px !important; }
 
 .load-more-row { text-align: center; padding: 8px 0; }
+
+/* ── SEO SECTION ── */
+.seo-section {
+  border: 1px solid var(--border2);
+  border-radius: 4px; padding: 0;
+  background: rgba(77,201,255,0.04);
+}
+.seo-summary {
+  padding: 10px 14px; cursor: pointer;
+  display: flex; align-items: center; gap: 8px;
+  list-style: none; user-select: none;
+}
+.seo-summary::-webkit-details-marker { display: none; }
+.seo-fields { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 14px; }
+
+.char-count {
+  float: right; font-size: 10px; font-family: var(--mono);
+  color: var(--text-muted); font-weight: 400;
+}
+.char-count.warn { color: #ff6b6b; }
+
+.seo-preview-title {
+  margin-top: 4px; font-size: 12px;
+  color: #6ab3f0; font-family: var(--mono);
+  padding: 4px 8px; background: rgba(77,201,255,0.06);
+  border-radius: 3px; word-break: break-all;
+}
+
+.seo-autofill-row { display: flex; gap: 8px; margin-top: 4px; }
+
+.btn-ghost.sm { padding: 4px 10px; font-size: 11px; }
+
+/* ── COVER IMAGE ── */
+.cover-input-row { display: flex; gap: 8px; align-items: center; }
+.cover-input-row .field-input { flex: 1; }
+
+.cover-preview {
+  margin-top: 8px;
+  border: 1px solid var(--border2);
+  border-radius: 4px; overflow: hidden;
+  max-width: 320px; max-height: 180px;
+}
+.cover-thumb {
+  width: 100%; height: 180px; object-fit: cover; display: block;
+}
+
+.btn-set-cover {
+  width: 100%;
+  padding: 7px 12px;
+  background: rgba(45,255,114,0.08);
+  border: 1px solid rgba(45,255,114,0.25);
+  border-radius: 3px;
+  color: var(--green);
+  font-size: 12px; font-family: var(--mono);
+  cursor: pointer; transition: background 0.15s;
+  text-align: center;
+}
+.btn-set-cover:hover { background: rgba(45,255,114,0.18); }
+.btn-set-cover.active {
+  background: rgba(45,255,114,0.18);
+  border-color: var(--green);
+}
+
+/* ── COMMENT MODERATION ── */
+.comments-mod-section { display: flex; flex-direction: column; gap: 16px; }
+.cmt-status-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.cmt-mod-list { display: flex; flex-direction: column; gap: 12px; }
+.cmt-mod-card {
+  border: 1px solid var(--border2); border-radius: 6px;
+  padding: 14px; background: var(--bg2);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.cmt-mod-head {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  font-size: 12px;
+}
+.cmt-mod-author { font-weight: 700; color: #fff; }
+.cmt-mod-slug { color: var(--blue); font-family: var(--mono); font-size: 11px; }
+.cmt-mod-badge {
+  padding: 1px 6px; border-radius: 3px; font-size: 10px;
+  background: rgba(77,201,255,.12); color: var(--blue);
+  border: 1px solid rgba(77,201,255,.25);
+}
+.cmt-mod-score { font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+.cmt-mod-score.warn { color: var(--amber); }
+.cmt-mod-date { font-family: var(--mono); font-size: 10px; color: var(--text-dim); margin-left: auto; }
+.cmt-mod-content {
+  font-size: 13px; color: var(--text-dim); line-height: 1.6;
+  white-space: pre-wrap; word-break: break-word;
+  padding: 8px 10px; background: var(--bg3); border-radius: 4px;
+}
+.cmt-mod-actions { display: flex; gap: 8px; }
+.btn-approve {
+  padding: 5px 12px; border-radius: 3px; font-size: 12px; cursor: pointer;
+  background: rgba(45,255,114,.1); border: 1px solid rgba(45,255,114,.3); color: var(--green);
+  transition: background .15s;
+}
+.btn-approve:hover { background: rgba(45,255,114,.2); }
+.btn-reject {
+  padding: 5px 12px; border-radius: 3px; font-size: 12px; cursor: pointer;
+  background: rgba(200,64,64,.1); border: 1px solid rgba(200,64,64,.3); color: #c84040;
+  transition: background .15s;
+}
+.btn-reject:hover { background: rgba(200,64,64,.2); }
+
+.tab-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 16px; height: 16px; padding: 0 4px;
+  background: #c84040; color: #fff; border-radius: 8px;
+  font-size: 10px; font-weight: 700; margin-left: 4px;
+}
 
 /* ─── RESPONSIVE ─── */
 @media (max-width: 480px) {
