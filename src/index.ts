@@ -187,7 +187,9 @@ async function handleAPI(request: Request, env: Env, url: URL, path: string): Pr
   if (path === '/api/alerts/status' && method === 'GET') {
     type AlertRow = { device_id: string; field: string; operator: string; threshold: number; last_payload: string | null }
     const { results: rules } = await env.DB.prepare(
-      `SELECT ar.device_id, ar.field, ar.operator, ar.threshold, d.last_payload
+      // devices ไม่มีคอลัมน์ last_payload — ดึง payload ล่าสุดจาก telemetry (แบบเดียวกับ GET /api/devices)
+      `SELECT ar.device_id, ar.field, ar.operator, ar.threshold,
+              (SELECT t.payload FROM telemetry t WHERE t.device_id = d.id ORDER BY t.received_at DESC LIMIT 1) AS last_payload
        FROM alert_rules ar JOIN devices d ON d.id = ar.device_id WHERE d.user_id = ?`
     ).bind(user.id).all() as { results: AlertRow[] }
     const triggered: Record<string, boolean> = {}
