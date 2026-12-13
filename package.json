@@ -18,6 +18,7 @@
     "@cloudflare/vite-plugin": "^1.45.1",
     "@types/node": "^25.6.0",
     "@vitejs/plugin-vue": "^6.0.6",
+    "playwright": "^1.62.1",
     "typescript": "^5.9.3",
     "vite": "^8.0.8",
     "vue-tsc": "^3.2.7",

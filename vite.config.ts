@@ -4,7 +4,13 @@ import { cloudflare } from '@cloudflare/vite-plugin'
 
 export default defineConfig({
   plugins: [
-    vue(),
+    vue({
+      template: {
+        compilerOptions: {
+          isCustomElement: tag => tag === 'bs4u-footer',
+        },
+      },
+    }),
     cloudflare(),   // handles Worker integration + CF bindings
   ],
 })

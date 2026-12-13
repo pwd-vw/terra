@@ -1,545 +1,613 @@
 <template>
-  <div class="page">
-
-    <!-- NAV -->
-    <nav class="site-nav">
-      <div class="nav-inner">
-        <div class="nav-left">
-          <RouterLink to="/" class="nav-logo">
-            <span class="logo-hex">⬡</span>
-            <span class="logo-word">TERRA</span>
-          </RouterLink>
-          <div class="nav-links">
-            <RouterLink to="/" class="nav-link"><span class="ng">◉</span>HOME</RouterLink>
-            <a href="/blueprint" class="nav-link"><span class="ng">◧</span>BLUEPRINT</a>
-            <RouterLink to="/dashboard" class="nav-link active"><span class="ng">▦</span>DASHBOARD</RouterLink>
-            <RouterLink to="/blog" class="nav-link"><span class="ng">◎</span>BLOG</RouterLink>
-            <a href="/lab" class="nav-link"><span class="ng">⊟</span>LAB</a>
-          </div>
-        </div>
-        <a href="https://pwdvisionworks.com" target="_blank" rel="noopener" class="nav-pwd">PWD VISION WORKS ⟶</a>
+  <div class="shell" v-if="!loading">
+    <!-- Nav -->
+    <nav class="nav">
+      <span class="nav-brand">◈ TERRA</span>
+      <div class="nav-apps">
+        <a href="https://www.bs4u-tech.com" class="app-link">HOME</a>
+        <span class="app-link app-link--active">TERRA</span>
+        <a href="https://grow.bs4u-tech.com" class="app-link">GROW</a>
+        <a href="https://iris.bs4u-tech.com" class="app-link">IRIS</a>
+        <a href="https://catalog.bs4u-tech.com" class="app-link">Shop</a>
+        <router-link v-if="isCmsAdmin" to="/admin" class="app-link">Admin</router-link>
+      </div>
+      <div class="nav-user">
+        <img v-if="user.avatar_url" :src="user.avatar_url" class="avatar" alt="" />
+        <a href="https://auth.bs4u-tech.com/profile" class="nav-profile-link">{{ user.name || user.email }}</a>
+        <a v-if="user.role === 'super_admin'" href="https://auth.bs4u-tech.com/admin" class="nav-admin-link" target="_blank">Admin</a>
+        <button class="btn-logout" @click="logout">Logout</button>
       </div>
     </nav>
 
-    <!-- HEADER -->
-    <header class="dash-header">
-      <div class="wrap">
-        <div class="header-row">
-          <div>
-            <div class="sec-label">SENSOR DASHBOARD</div>
-            <h1>Farm Overview</h1>
-            <p class="header-sub">ลำไย 120 ต้น · 4 โซน · ESP32 × 5 nodes</p>
-          </div>
-          <div class="status-summary">
-            <div class="status-pill offline">
-              <span class="dot"></span>
-              AWAITING ESP32
-            </div>
-            <div class="summary-counts">
-              <div class="count-item">
-                <span class="count-num">0<span class="count-total">/6</span></span>
-                <span class="count-label">ONLINE</span>
-              </div>
-              <div class="count-item">
-                <span class="count-num amber">0</span>
-                <span class="count-label">ALERTS</span>
-              </div>
-              <div class="count-item">
-                <span class="count-num muted">—</span>
-                <span class="count-label">LAST DATA</span>
-              </div>
-            </div>
-          </div>
+    <main class="main">
+      <!-- Header row -->
+      <div class="section-header">
+        <div>
+          <h1 class="page-title">อุปกรณ์ของฉัน</h1>
+          <p class="page-sub">{{ devices.length }} device{{ devices.length !== 1 ? 's' : '' }} · รีเฟรชทุก 30s</p>
         </div>
-
-        <!-- MOCKUP BANNER -->
-        <div class="mockup-banner">
-          <span class="mockup-icon">⬡</span>
-          <span>
-            <strong>MOCKUP MODE</strong> — ข้อมูลด้านล่างเป็นตัวอย่าง รอรับข้อมูลจริงจาก ESP32 nodes
-            เมื่อ hardware พร้อมและ MQTT → Cloudflare Worker เชื่อมต่อสำเร็จ ค่าจะ update แบบ real-time
-          </span>
+        <div class="header-actions">
+          <ShareImageBar v-if="devices.length" :render="renderShareImage" :filename="safeFilename('dashboard')" title="แดชบอร์ด IoT ของฉันบน TERRA" />
+          <button class="btn-primary" @click="showAddModal = true">+ เพิ่มอุปกรณ์</button>
         </div>
       </div>
-    </header>
 
-    <!-- SOIL NODES -->
-    <section class="section wrap">
-      <div class="sec-label">SOIL SENSORS</div>
-      <h2>NODE-S · Soil Monitoring ×3</h2>
-      <div class="node-grid">
-        <div v-for="node in soilNodes" :key="node.id" class="node-card">
-          <div class="node-head">
-            <div class="node-id-block">
-              <span class="node-id">{{ node.id }}</span>
-              <span class="node-zone">{{ node.zone }}</span>
-            </div>
-            <div class="node-status mockup">MOCKUP</div>
-          </div>
-          <div class="node-location">{{ node.location }} · ต้น {{ node.trees }}</div>
-
-          <div class="metrics">
-            <div class="metric">
-              <div class="metric-label">SOIL MOISTURE</div>
-              <div class="metric-value green">{{ node.moisture }}<span class="unit">%</span></div>
-              <div class="metric-bar">
-                <div class="bar-fill green" :style="{ width: node.moisture + '%' }"></div>
-              </div>
-              <div class="metric-hint">{{ moistureLabel(node.moisture) }}</div>
-            </div>
-            <div class="metric">
-              <div class="metric-label">SOIL TEMP</div>
-              <div class="metric-value blue">{{ node.soilTemp }}<span class="unit">°C</span></div>
-            </div>
-            <div class="metric">
-              <div class="metric-label">EC</div>
-              <div class="metric-value amber">{{ node.ec }}<span class="unit">mS/cm</span></div>
-            </div>
-          </div>
-
-          <div class="node-footer">
-            <span class="footer-tag">Solar</span>
-            <span class="footer-tag">WiFi</span>
-            <span class="last-seen">Last seen: <em>—</em></span>
-          </div>
-        </div>
+      <!-- Empty state -->
+      <div v-if="devices.length === 0" class="empty-state">
+        <div class="empty-icon">⬡</div>
+        <p>ยังไม่มีอุปกรณ์ — เพิ่มอุปกรณ์ตัวแรกเพื่อเริ่มรับข้อมูลเซ็นเซอร์</p>
+        <button class="btn-primary" @click="showAddModal = true">+ เพิ่มอุปกรณ์</button>
       </div>
-    </section>
 
-    <!-- WEATHER NODE -->
-    <section class="section wrap">
-      <div class="sec-label">WEATHER STATION</div>
-      <h2>NODE-W · Environment Monitoring</h2>
-      <div class="weather-card">
-        <div class="node-head">
-          <div class="node-id-block">
-            <span class="node-id">NODE-W-01</span>
-            <span class="node-zone">ศูนย์กลางแปลง</span>
+      <!-- Device grid -->
+      <div v-else class="device-grid">
+        <RouterLink
+          v-for="d in devices"
+          :key="d.id"
+          :to="`/devices/${d.id}`"
+          class="device-card"
+        >
+          <div class="card-top">
+            <div class="device-type-badge" :class="d.device_type">{{ deviceTypeLabel[d.device_type] ?? d.device_type }}</div>
+            <div class="card-indicators">
+              <span v-if="alertStatus[d.id]" class="alert-badge" title="Alert threshold breached">▲</span>
+              <div class="status-dot" :class="isOnline(d.last_seen) ? 'online' : 'offline'" :title="isOnline(d.last_seen) ? 'Online' : 'Offline'"></div>
+            </div>
           </div>
-          <div class="node-status mockup">MOCKUP</div>
-        </div>
-
-        <div class="weather-grid">
-          <div v-for="w in weatherMetrics" :key="w.label" class="weather-metric">
-            <div class="w-icon">{{ w.icon }}</div>
-            <div class="w-value" :class="w.color">{{ w.value }}<span class="unit">{{ w.unit }}</span></div>
-            <div class="w-label">{{ w.label }}</div>
+          <div class="device-name">{{ d.name }}</div>
+          <div class="device-desc" v-if="d.description">{{ d.description }}</div>
+          <!-- Last telemetry snapshot -->
+          <div v-if="parseMetrics(d.last_payload).length" class="metrics-row">
+            <span v-for="m in parseMetrics(d.last_payload)" :key="m.key" class="metric-chip">
+              <span class="metric-key">{{ m.key }}</span><span class="metric-val">{{ m.value }}</span>
+            </span>
           </div>
-        </div>
-
-        <div class="node-footer">
-          <span class="footer-tag">DHT22</span>
-          <span class="footer-tag">Rain Gauge</span>
-          <span class="footer-tag">Anemometer</span>
-          <span class="last-seen">Last seen: <em>—</em></span>
-        </div>
+          <div v-else-if="d.last_payload" class="metrics-raw">
+            {{ d.last_payload.slice(0, 60) }}{{ d.last_payload.length > 60 ? '…' : '' }}
+          </div>
+          <div class="device-meta">
+            <span v-if="d.last_seen">{{ relativeTime(d.last_seen) }}</span>
+            <span v-else class="muted">ยังไม่มีข้อมูล</span>
+          </div>
+        </RouterLink>
       </div>
-    </section>
+    </main>
 
-    <!-- PUMP & VALVE -->
-    <section class="section wrap">
-      <div class="sec-label">IRRIGATION CONTROL</div>
-      <h2>NODE-P · Pump + NODE-V · Valve Controller</h2>
-      <div class="control-grid">
-
-        <!-- PUMP -->
-        <div class="node-card">
-          <div class="node-head">
-            <div class="node-id-block">
-              <span class="node-id">NODE-P-01</span>
-              <span class="node-zone">ปั๊มน้ำหลัก</span>
-            </div>
-            <div class="node-status mockup">MOCKUP</div>
+    <!-- Add device modal -->
+    <Teleport to="body">
+      <div v-if="showAddModal" class="modal-backdrop" @click.self="showAddModal = false">
+        <div class="modal">
+          <div class="modal-header">
+            <h2>เพิ่มอุปกรณ์ใหม่</h2>
+            <button class="btn-close" @click="showAddModal = false">✕</button>
           </div>
+          <div class="modal-body">
+            <label class="field-label">ชื่ออุปกรณ์ <span class="req">*</span></label>
+            <input v-model="form.name" class="field-input" placeholder="เช่น แปลง A ESP32-S3" @keydown.enter="addDevice" />
 
-          <div class="pump-status">
-            <div class="relay-indicator off">
-              <span class="relay-dot"></span>
-              <span class="relay-label">PUMP OFF</span>
-            </div>
-            <div class="relay-hint">SSR Relay · สถานะรอ ESP32</div>
+            <label class="field-label">ประเภทอุปกรณ์</label>
+            <select v-model="form.device_type" class="field-input">
+              <option value="esp32">ESP32</option>
+              <option value="rpi">Raspberry Pi</option>
+              <option value="arduino">Arduino</option>
+              <option value="radxa">Radxa</option>
+              <option value="generic">Generic / Other</option>
+            </select>
+
+            <label class="field-label">คำอธิบาย</label>
+            <input v-model="form.description" class="field-input" placeholder="ตำแหน่ง, sensor ที่ใช้, ฯลฯ" />
+
+            <p v-if="addError" class="error-msg">{{ addError }}</p>
           </div>
-
-          <div class="metrics">
-            <div class="metric">
-              <div class="metric-label">FLOW RATE</div>
-              <div class="metric-value muted">—<span class="unit">L/min</span></div>
-            </div>
-            <div class="metric">
-              <div class="metric-label">TOTAL TODAY</div>
-              <div class="metric-value muted">—<span class="unit">L</span></div>
-            </div>
-            <div class="metric">
-              <div class="metric-label">PRESSURE</div>
-              <div class="metric-value muted">—<span class="unit">bar</span></div>
-            </div>
-          </div>
-
-          <div class="node-footer">
-            <span class="footer-tag">SSR Relay</span>
-            <span class="footer-tag">Flow Meter</span>
-            <span class="last-seen">Last seen: <em>—</em></span>
-          </div>
-        </div>
-
-        <!-- VALVE -->
-        <div class="node-card">
-          <div class="node-head">
-            <div class="node-id-block">
-              <span class="node-id">NODE-V-01</span>
-              <span class="node-zone">Valve Controller 4-zone</span>
-            </div>
-            <div class="node-status mockup">MOCKUP</div>
-          </div>
-
-          <div class="zone-valves">
-            <div v-for="valve in valves" :key="valve.zone" class="valve-row">
-              <div class="valve-zone">
-                <span class="vz-dot" :class="valve.color"></span>
-                {{ valve.zone }}
-              </div>
-              <div class="valve-name">{{ valve.name }}</div>
-              <div class="valve-status" :class="valve.state === 'CLOSED' ? 'closed' : 'open'">
-                {{ valve.state }}
-              </div>
-              <div class="valve-runtime">{{ valve.runtime }}</div>
-            </div>
-          </div>
-
-          <div class="node-footer">
-            <span class="footer-tag">4× Solenoid</span>
-            <span class="footer-tag">I2C Expander</span>
-            <span class="last-seen">Last seen: <em>—</em></span>
+          <div class="modal-footer">
+            <button class="btn-ghost" @click="showAddModal = false">ยกเลิก</button>
+            <button class="btn-primary" :disabled="adding" @click="addDevice">
+              {{ adding ? 'กำลังสร้าง…' : 'สร้างอุปกรณ์' }}
+            </button>
           </div>
         </div>
       </div>
-    </section>
+    </Teleport>
+  </div>
 
-    <!-- API STATUS -->
-    <section class="section wrap">
-      <div class="sec-label">SYSTEM</div>
-      <h2>API + Worker Status</h2>
-      <div class="api-grid">
-        <div v-for="ep in apiEndpoints" :key="ep.path" class="api-row">
-          <span class="api-method" :class="ep.method.toLowerCase()">{{ ep.method }}</span>
-          <span class="api-path">{{ ep.path }}</span>
-          <span class="api-desc">{{ ep.desc }}</span>
-          <span class="api-badge" :class="ep.status">{{ ep.statusLabel }}</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- FOOTER -->
-    <footer class="footer">
-      <div class="wrap footer-inner">
-        <span class="footer-brand">TERRA v0.1</span>
-        <span class="footer-sep">·</span>
-        <div class="footer-nav">
-          <RouterLink to="/"          class="footer-nav-link">Home</RouterLink>
-          <RouterLink to="/blog"      class="footer-nav-link">Build Log</RouterLink>
-          <a href="/blueprint"        class="footer-nav-link">Blueprint</a>
-          <a href="/lab"              class="footer-nav-link">Lab</a>
-          <a href="/api/v1/status"    class="footer-nav-link">API Status</a>
-        </div>
-        <a href="https://pwdvisionworks.com" target="_blank" rel="noopener" class="footer-link">pwdvisionworks.com</a>
-      </div>
-    </footer>
-
+  <!-- Loading -->
+  <div v-else class="loading-screen">
+    <span class="spinner">◈</span>
   </div>
 </template>
 
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
+import ShareImageBar from '../components/ShareImageBar.vue'
+import { numericFields, renderDashboardImage, safeFilename } from '../lib/shareImage'
 
-
-function moistureLabel(v: number): string {
-  if (v < 30) return 'DRY — ควรรดน้ำ'
-  if (v < 60) return 'OPTIMAL'
-  return 'WET — อิ่มน้ำ'
+interface Device {
+  id: string; name: string; device_type: string; description: string
+  last_seen: string | null; created_at: string; last_payload?: string | null
 }
 
-const soilNodes = [
-  { id: 'NODE-S-01', zone: 'ZONE 01', location: 'ทิศเหนือ',     trees: '1–30',   moisture: 42, soilTemp: 28.4, ec: 1.2 },
-  { id: 'NODE-S-02', zone: 'ZONE 02', location: 'ทิศตะวันออก',  trees: '31–60',  moisture: 55, soilTemp: 27.8, ec: 0.9 },
-  { id: 'NODE-S-03', zone: 'ZONE 03', location: 'ทิศใต้',       trees: '61–90',  moisture: 28, soilTemp: 29.1, ec: 1.5 },
-]
+const alertStatus = ref<Record<string, boolean>>({})
 
-const weatherMetrics = [
-  { icon: '🌡', label: 'AIR TEMP',   value: '32.5', unit: '°C',   color: 'amber' },
-  { icon: '💧', label: 'HUMIDITY',   value: '68',   unit: '%',    color: 'blue'  },
-  { icon: '🌧', label: 'RAIN TODAY', value: '0.0',  unit: 'mm',   color: 'blue'  },
-  { icon: '💨', label: 'WIND',       value: '12',   unit: 'km/h', color: 'green' },
-  { icon: '🌤', label: 'UV INDEX',   value: '7',    unit: '',     color: 'amber' },
-  { icon: '📊', label: 'PRESSURE',   value: '1013', unit: 'hPa',  color: 'muted' },
-]
+interface Metric { key: string; value: string }
 
-const valves = [
-  { zone: 'Z01', name: 'ทิศเหนือ',     state: 'CLOSED', runtime: '—',     color: 'green'  },
-  { zone: 'Z02', name: 'ทิศตะวันออก', state: 'CLOSED', runtime: '—',     color: 'blue'   },
-  { zone: 'Z03', name: 'ทิศใต้',       state: 'CLOSED', runtime: '—',     color: 'amber'  },
-  { zone: 'Z04', name: 'ทิศตะวันตก',  state: 'CLOSED', runtime: '—',     color: 'purple' },
-]
+function parseMetrics(payload: string | null | undefined): Metric[] {
+  if (!payload) return []
+  try {
+    const obj = JSON.parse(payload)
+    if (typeof obj !== 'object' || Array.isArray(obj) || obj === null) return []
+    return Object.entries(obj)
+      .filter(([, v]) => typeof v === 'number' || (typeof v === 'string' && v !== '' && !isNaN(Number(v))))
+      .slice(0, 4)
+      .map(([k, v]) => ({ key: k, value: typeof v === 'number' ? (Number.isInteger(v) ? String(v) : v.toFixed(2)) : String(v) }))
+  } catch { return [] }
+}
 
-const apiEndpoints = [
-  { method: 'GET', path: '/api/v1/status',        desc: 'Worker health + version',    status: 'live',    statusLabel: 'LIVE' },
-  { method: 'GET', path: '/api/v1/sensors',       desc: 'All sensor latest readings', status: 'planned', statusLabel: 'PLANNED' },
-  { method: 'GET', path: '/api/v1/sensors/:id',   desc: 'Single node history',        status: 'planned', statusLabel: 'PLANNED' },
-  { method: 'POST', path: '/api/v1/ingest',       desc: 'ESP32 data ingestion',       status: 'planned', statusLabel: 'PLANNED' },
-  { method: 'GET', path: '/api/v1/irrigation',    desc: 'Pump + valve state',         status: 'planned', statusLabel: 'PLANNED' },
-  { method: 'POST', path: '/api/v1/irrigation',   desc: 'Trigger irrigation zone',    status: 'planned', statusLabel: 'PLANNED' },
-]
+const router = useRouter()
+const loading = ref(true)
+const user = ref({ email: '', name: '', avatar_url: '', role: 'free', onboarded: true, admin_scopes: [] as string[] })
+const isCmsAdmin = computed(() => user.value.role === 'super_admin' || user.value.admin_scopes.includes('terra'))
+const devices = ref<Device[]>([])
+const showAddModal = ref(false)
+const adding = ref(false)
+const addError = ref('')
+const form = ref({ name: '', device_type: 'esp32', description: '' })
+let pollTimer: ReturnType<typeof setInterval>
+
+const deviceTypeLabel: Record<string, string> = {
+  esp32: 'ESP32', rpi: 'Raspberry Pi', arduino: 'Arduino', radxa: 'Radxa', generic: 'Generic',
+}
+
+function renderShareImage(): Promise<Blob> {
+  return renderDashboardImage(devices.value.map(d => ({
+    name: d.name,
+    type: deviceTypeLabel[d.device_type] ?? d.device_type,
+    online: isOnline(d.last_seen),
+    latest: numericFields(d.last_payload),
+    lastSeen: d.last_seen,
+  })))
+}
+
+function isOnline(lastSeen: string | null): boolean {
+  if (!lastSeen) return false
+  return Date.now() - new Date(lastSeen).getTime() < 5 * 60 * 1000
+}
+
+function relativeTime(iso: string): string {
+  const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000)
+  if (diff < 60) return `${diff}s ago`
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
+  return `${Math.floor(diff / 86400)}d ago`
+}
+
+async function loadUser() {
+  const res = await fetch('/api/me')
+  if (!res.ok) { router.replace('/'); return }
+  const data = await res.json() as typeof user.value
+  user.value = data
+  if (!data.onboarded) {
+    window.location.href = `https://auth.bs4u-tech.com/onboarding?next=${encodeURIComponent(window.location.origin + '/dashboard')}`
+    return
+  }
+}
+
+async function loadDevices() {
+  const res = await fetch('/api/devices')
+  if (res.ok) devices.value = await res.json()
+  const aRes = await fetch('/api/alerts/status')
+  if (aRes.ok) alertStatus.value = await aRes.json()
+}
+
+async function addDevice() {
+  if (!form.value.name.trim()) { addError.value = 'กรุณาใส่ชื่ออุปกรณ์'; return }
+  adding.value = true; addError.value = ''
+  try {
+    const res = await fetch('/api/devices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(form.value),
+    })
+    if (!res.ok) { const e = await res.json(); addError.value = e.error; return }
+    const d = await res.json()
+    showAddModal.value = false
+    form.value = { name: '', device_type: 'esp32', description: '' }
+    router.push(`/devices/${d.id}`)
+  } finally { adding.value = false }
+}
+
+async function logout() {
+  // Call the real auth.bs4u-tech.com logout (not just terra's local cookie
+  // clear) so the OAuth CSRF state cookie gets reset too, then land on the
+  // public site rather than back on a login screen.
+  await fetch('https://auth.bs4u-tech.com/logout', { method: 'POST', credentials: 'include' })
+  window.location.href = 'https://www.bs4u-tech.com'
+}
+
+onMounted(async () => {
+  await loadUser()
+  await loadDevices()
+  loading.value = false
+  pollTimer = setInterval(loadDevices, 30_000)
+})
+
+onUnmounted(() => clearInterval(pollTimer))
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Sarabun:wght@400;500;600;700&display=swap');
+.header-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+*, *::before, *::after { box-sizing: border-box; }
 
-.page {
-  --bg-void:       #0e1008;
-  --bg-panel:      #161a0c;
-  --bg-surface:    #1e2414;
-  --bg-hover:      #252e18;
-  --border-dim:    rgba(140,160,80,0.14);
-  --border-card:   rgba(140,160,80,0.24);
-  --border-bright: rgba(180,200,80,0.55);
-  --cyan:          #c8a832;
-  --green:         #7ab648;
-  --green-dim:     rgba(122,182,72,0.15);
-  --amber:         #d4841a;
-  --amber-dim:     rgba(212,132,26,0.16);
-  --blue:          #4dc9ff;
-  --purple:        #c77dff;
-  --red:           #c23232;
-  --text-primary:  rgba(235,225,200,0.94);
-  --text-secondary:rgba(197,187,160,0.68);
-  --text-muted:    rgba(150,140,110,0.55);
-  --mil-tan:       #c4a882;
-  --font-display:  'Rajdhani', sans-serif;
-  --font-ui:       'Inter', sans-serif;
-  --font-data:     'JetBrains Mono', monospace;
-  --font-thai:     'Sarabun', sans-serif;
-  --radius-sm:     4px;
-  --radius-md:     8px;
-
-  background: var(--bg-void);
-  color: var(--text-primary);
-  font-family: var(--font-ui);
-  font-size: 15px;
-  line-height: 1.65;
+.shell {
   min-height: 100vh;
+  background: #0a0c08;
+  color: #d4d9c8;
+  font-family: 'Sarabun', system-ui, sans-serif;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-a { color: var(--cyan); text-decoration: none; }
-
-.wrap { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
-
-/* ── NAV ── */
-.site-nav {
-  position: sticky; top: 0; z-index: 50;
-  background: var(--bg-panel);
-  border-bottom: 1px solid var(--border-card);
-  height: 68px; display: flex; align-items: center;
-  padding: 0 32px; backdrop-filter: blur(8px);
-}
-.nav-inner {
-  width: 100%; max-width: 1180px; margin: 0 auto;
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-}
-.nav-left { display: flex; align-items: center; gap: 28px; }
-.nav-logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
-.logo-hex { font-size: 22px; color: var(--cyan); }
-.logo-word {
-  font-family: var(--font-display); font-weight: 700; font-size: 22px;
-  letter-spacing: 0.08em; color: var(--text-primary);
-}
-.nav-links { display: flex; align-items: center; gap: 4px; }
-.nav-link {
-  display: flex; align-items: center; gap: 6px;
-  padding: 8px 12px; border-radius: var(--radius-sm);
-  font-family: var(--font-ui); font-size: 12px; font-weight: 600;
-  letter-spacing: 0.06em; color: var(--text-secondary);
-  text-decoration: none; transition: color 0.2s, background 0.2s;
-}
-.nav-link:hover { color: var(--text-primary); background: var(--bg-hover); }
-.nav-link.active, .nav-link.router-link-active {
-  background: rgba(200,168,50,0.12); border: 1px solid var(--border-card);
-  color: var(--text-primary);
-}
-.ng { color: var(--cyan); font-size: 13px; }
-.nav-pwd {
-  display: flex; align-items: center; gap: 6px;
-  padding: 8px 16px; border: 1px solid var(--border-bright);
-  border-radius: var(--radius-sm); color: var(--cyan);
-  font-size: 12px; font-weight: 700; letter-spacing: 0.06em;
-  white-space: nowrap; text-decoration: none; transition: background 0.2s;
-}
-.nav-pwd:hover { background: rgba(200,168,50,0.08); }
-
-/* ── HEADER ── */
-.dash-header { padding: 44px 0 32px; border-bottom: 1px solid var(--border-card); }
-.header-row {
-  display: flex; align-items: flex-start;
-  justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 20px;
-}
-h1 {
-  font-family: var(--font-display); font-size: clamp(28px, 4vw, 40px);
-  font-weight: 700; color: var(--text-primary);
-  letter-spacing: 0.01em; line-height: 1.1; margin-bottom: 6px;
-}
-.header-sub { font-family: var(--font-data); font-size: 12px; color: var(--text-secondary); }
-.status-summary { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
-.status-pill {
-  display: flex; align-items: center; gap: 8px;
-  font-family: var(--font-data); font-size: 11px; letter-spacing: 0.12em;
-  padding: 6px 14px; border-radius: var(--radius-sm);
-}
-.status-pill.offline { background: var(--bg-surface); color: var(--text-muted); border: 1px solid var(--border-card); }
-.status-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
-.summary-counts { display: flex; gap: 20px; }
-.count-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.count-num { font-family: var(--font-data); font-size: 22px; font-weight: 700; color: var(--text-muted); line-height: 1; }
-.count-num.amber { color: var(--amber); }
-.count-num.muted { color: var(--text-muted); }
-.count-total { font-size: 14px; color: var(--text-muted); }
-.count-label { font-family: var(--font-data); font-size: 9px; letter-spacing: 0.15em; color: var(--text-muted); }
-
-/* ── MOCKUP BANNER ── */
-.mockup-banner {
-  display: flex; align-items: flex-start; gap: 12px;
-  background: var(--amber-dim); border: 1px solid rgba(212,132,26,0.35);
-  border-left: 3px solid var(--amber); border-radius: var(--radius-sm);
-  padding: 12px 16px; font-family: var(--font-data); font-size: 11.5px;
-  color: rgba(212,132,26,0.85); line-height: 1.55;
-}
-.mockup-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
-.mockup-banner strong { color: var(--amber); }
-
-/* ── SECTIONS ── */
-.section { padding: 40px 0; border-bottom: 1px solid var(--border-dim); }
-.sec-label {
-  font-family: var(--font-data); font-size: 10px; letter-spacing: 0.25em;
-  text-transform: uppercase; color: var(--cyan); margin-bottom: 8px;
-}
-h2 {
-  font-family: var(--font-display); font-size: 20px; font-weight: 700;
-  color: var(--text-primary); margin-bottom: 20px;
-  padding-bottom: 10px; border-bottom: 1px solid var(--border-card);
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: .75rem 1.5rem;
+  background: #111510;
+  border-bottom: 1px solid #1e2a1a;
+  position: sticky;
+  top: 0;
+  z-index: 10;
 }
 
-/* ── NODE CARD ── */
-.node-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
-.node-card {
-  background: var(--bg-panel); border: 1px solid var(--border-card);
-  border-radius: var(--radius-md); padding: 18px 20px;
-  display: flex; flex-direction: column; gap: 14px;
+.nav-brand {
+  font-family: 'Rajdhani', system-ui, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: .15em;
+  color: #8ca050;
+  flex-shrink: 0;
 }
-.node-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.node-id-block { display: flex; flex-direction: column; gap: 3px; }
-.node-id { font-family: var(--font-data); font-size: 13px; font-weight: 700; color: var(--text-primary); letter-spacing: 0.05em; }
-.node-zone {
-  font-family: var(--font-data); font-size: 10px; letter-spacing: 0.12em;
-  color: var(--green); background: var(--green-dim);
-  border: 1px solid rgba(122,182,72,0.35);
-  padding: 2px 8px; border-radius: var(--radius-sm); display: inline-block; width: fit-content;
+
+.nav-apps {
+  display: flex;
+  align-items: center;
+  gap: .15rem;
+  flex: 1;
+  justify-content: center;
+  flex-wrap: wrap;
 }
-.node-status { font-family: var(--font-data); font-size: 9px; letter-spacing: 0.15em; padding: 3px 9px; border-radius: var(--radius-sm); flex-shrink: 0; }
-.node-status.mockup { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(212,132,26,0.35); }
-.node-status.online { background: var(--green-dim); color: var(--green); border: 1px solid rgba(122,182,72,0.35); }
-.node-location { font-family: var(--font-data); font-size: 11px; color: var(--text-secondary); }
 
-/* ── METRICS ── */
-.metrics { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
-.metric { display: flex; flex-direction: column; gap: 4px; }
-.metric-label { font-family: var(--font-data); font-size: 9px; letter-spacing: 0.15em; color: var(--text-muted); text-transform: uppercase; }
-.metric-value { font-family: var(--font-data); font-size: 22px; font-weight: 700; line-height: 1.1; }
-.metric-value.green { color: var(--green); }
-.metric-value.blue  { color: var(--blue); }
-.metric-value.amber { color: var(--amber); }
-.metric-value.muted { color: var(--text-muted); }
-.unit { font-size: 11px; font-weight: 400; margin-left: 2px; opacity: 0.65; }
-.metric-bar { height: 4px; background: var(--bg-surface); border-radius: 2px; overflow: hidden; }
-.bar-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
-.bar-fill.green { background: var(--green); }
-.metric-hint { font-family: var(--font-data); font-size: 9px; color: var(--text-muted); }
-
-/* ── NODE FOOTER ── */
-.node-footer { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border-dim); flex-wrap: wrap; }
-.footer-tag { font-family: var(--font-data); font-size: 10px; background: var(--bg-surface); border: 1px solid var(--border-card); padding: 2px 8px; border-radius: var(--radius-sm); color: var(--text-muted); }
-.last-seen { font-family: var(--font-data); font-size: 10px; color: var(--text-muted); margin-left: auto; }
-.last-seen em { font-style: normal; color: var(--text-muted); }
-
-/* ── WEATHER ── */
-.weather-card { background: var(--bg-panel); border: 1px solid var(--border-card); border-radius: var(--radius-md); padding: 18px 20px; display: flex; flex-direction: column; gap: 18px; }
-.weather-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 16px; }
-.weather-metric { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; background: var(--bg-surface); border: 1px solid var(--border-card); border-radius: var(--radius-sm); }
-.w-icon { font-size: 18px; margin-bottom: 4px; }
-.w-value { font-family: var(--font-data); font-size: 20px; font-weight: 700; line-height: 1; }
-.w-value.green { color: var(--green); }
-.w-value.blue  { color: var(--blue); }
-.w-value.amber { color: var(--amber); }
-.w-value.muted { color: var(--text-muted); }
-.w-label { font-family: var(--font-data); font-size: 9px; letter-spacing: 0.14em; color: var(--text-muted); text-transform: uppercase; }
-
-/* ── PUMP / VALVE ── */
-.control-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
-.pump-status { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; background: var(--bg-surface); border: 1px solid var(--border-card); border-radius: var(--radius-sm); }
-.relay-indicator { display: flex; align-items: center; gap: 10px; }
-.relay-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-.relay-indicator.off .relay-dot { background: var(--text-muted); }
-.relay-indicator.on  .relay-dot { background: var(--green); box-shadow: 0 0 8px rgba(122,182,72,0.6); }
-.relay-label { font-family: var(--font-data); font-size: 13px; font-weight: 700; color: var(--text-muted); }
-.relay-indicator.on .relay-label { color: var(--green); }
-.relay-hint { font-family: var(--font-data); font-size: 10px; color: var(--text-muted); }
-
-.zone-valves { display: flex; flex-direction: column; gap: 8px; }
-.valve-row { display: grid; grid-template-columns: 36px 1fr auto auto; align-items: center; gap: 10px; padding: 9px 12px; background: var(--bg-surface); border: 1px solid var(--border-card); border-radius: var(--radius-sm); }
-.valve-zone { display: flex; align-items: center; gap: 6px; font-family: var(--font-data); font-size: 10px; font-weight: 700; color: var(--text-secondary); }
-.vz-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-.vz-dot.green  { background: var(--green); }
-.vz-dot.blue   { background: var(--blue); }
-.vz-dot.amber  { background: var(--amber); }
-.vz-dot.purple { background: var(--purple); }
-.valve-name { font-family: var(--font-thai); font-size: 13px; color: var(--text-primary); }
-.valve-status { font-family: var(--font-data); font-size: 9px; letter-spacing: 0.12em; padding: 2px 8px; border-radius: var(--radius-sm); }
-.valve-status.closed { background: var(--bg-panel); color: var(--text-muted); border: 1px solid var(--border-card); }
-.valve-status.open   { background: var(--green-dim); color: var(--green); border: 1px solid rgba(122,182,72,0.35); }
-.valve-runtime { font-family: var(--font-data); font-size: 11px; color: var(--text-muted); min-width: 28px; text-align: right; }
-
-/* ── API ── */
-.api-grid { background: var(--bg-panel); border: 1px solid var(--border-card); border-radius: var(--radius-md); overflow: hidden; }
-.api-row { display: grid; grid-template-columns: 56px 260px 1fr 80px; gap: 16px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--border-dim); transition: background 0.15s; }
-.api-row:last-child { border-bottom: none; }
-.api-row:hover { background: var(--bg-surface); }
-.api-method { font-family: var(--font-data); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; padding: 2px 6px; border-radius: var(--radius-sm); text-align: center; }
-.api-method.get  { color: var(--green); background: var(--green-dim); border: 1px solid rgba(122,182,72,0.35); }
-.api-method.post { color: var(--blue); background: rgba(77,201,255,0.08); border: 1px solid rgba(77,201,255,0.2); }
-.api-path { font-family: var(--font-data); font-size: 12px; color: var(--text-primary); }
-.api-desc { font-size: 12px; color: var(--text-secondary); }
-.api-badge { font-family: var(--font-data); font-size: 9px; letter-spacing: 0.12em; padding: 2px 8px; border-radius: var(--radius-sm); text-align: center; }
-.api-badge.live    { background: var(--green-dim); color: var(--green); border: 1px solid rgba(122,182,72,0.35); }
-.api-badge.planned { background: var(--bg-surface); color: var(--text-muted); border: 1px solid var(--border-card); }
-
-/* ── FOOTER ── */
-.footer { border-top: 1px solid var(--border-card); padding: 22px 0; }
-.footer-inner { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.footer-brand { font-family: var(--font-display); font-size: 13px; font-weight: 700; color: var(--text-primary); }
-.footer-sep   { color: var(--border-card); }
-.footer-nav   { display: flex; gap: 16px; flex: 1; }
-.footer-nav-link { font-family: var(--font-data); font-size: 11px; color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
-.footer-nav-link:hover, .footer-nav-link.router-link-active { color: var(--cyan); }
-.footer-link { font-family: var(--font-data); font-size: 11px; color: var(--cyan); text-decoration: none; }
-.footer-link:hover { text-decoration: underline; }
-
-/* ── RESPONSIVE ── */
-@media (max-width: 900px) { .nav-links { display: none; } }
-@media (max-width: 700px) {
-  .site-nav { padding: 0 16px; }
-  .wrap { padding: 0 16px; }
-  .header-row { flex-direction: column; }
-  .status-summary { align-items: flex-start; }
-  .metrics { grid-template-columns: 1fr 1fr; }
-  .api-row { grid-template-columns: 48px 1fr auto; }
-  .api-desc { display: none; }
-  .weather-grid { grid-template-columns: repeat(3, 1fr); }
+.app-link {
+  font-family: 'Rajdhani', system-ui, sans-serif;
+  font-size: .8rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: #4a5a3a;
+  text-decoration: none;
+  padding: .3rem .65rem;
+  border-radius: 4px;
+  transition: color .15s, background .15s;
+  white-space: nowrap;
 }
+.app-link:hover { color: #8ca050; background: rgba(140,160,80,.08); }
+.app-link--active { color: #8ca050; cursor: default; }
+
+.nav-user {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #263320;
+}
+
+.nav-profile-link {
+  font-size: .85rem;
+  color: #8a9a78;
+  text-decoration: none;
+  transition: color .15s;
+}
+.nav-profile-link:hover { color: #8ca050; }
+
+.nav-admin-link {
+  font-size: .75rem;
+  color: #c84040;
+  text-decoration: none;
+  border: 1px solid #6a1818;
+  border-radius: 4px;
+  padding: .2rem .5rem;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: .04em;
+  transition: background .15s;
+}
+.nav-admin-link:hover { background: rgba(200,64,64,.1); }
+
+.btn-logout {
+  font-size: .8rem;
+  color: #4a5a3a;
+  text-decoration: none;
+  padding: .25rem .6rem;
+  border: 1px solid #1e2a1a;
+  border-radius: 4px;
+  transition: color .15s, border-color .15s;
+}
+
+.btn-logout:hover { color: #8a9a78; border-color: #263320; }
+
+.main {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+.section-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+  gap: 1rem;
+}
+
+.page-title {
+  font-family: 'Rajdhani', system-ui, sans-serif;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  margin: 0 0 .25rem;
+}
+
+.page-sub {
+  font-size: .8rem;
+  color: #4a5a3a;
+  font-family: 'JetBrains Mono', monospace;
+  margin: 0;
+}
+
+.btn-primary {
+  background: #8ca050;
+  color: #0a0c08;
+  border: none;
+  border-radius: 5px;
+  padding: .55rem 1.1rem;
+  font-weight: 700;
+  font-size: .9rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity .15s;
+}
+
+.btn-primary:hover:not(:disabled) { opacity: .85; }
+.btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+
+.btn-ghost {
+  background: transparent;
+  color: #8a9a78;
+  border: 1px solid #263320;
+  border-radius: 5px;
+  padding: .55rem 1.1rem;
+  font-size: .9rem;
+  cursor: pointer;
+  transition: border-color .15s;
+}
+
+.btn-ghost:hover { border-color: #3d5c2e; }
+
+.empty-state {
+  text-align: center;
+  padding: 4rem 1rem;
+  color: #4a5a3a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.empty-icon { font-size: 3rem; color: #263320; }
+
+.device-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+.device-card {
+  background: #131a10;
+  border: 1px solid #263320;
+  border-radius: 7px;
+  padding: 1.25rem;
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  transition: border-color .15s, background .15s;
+}
+
+.device-card:hover { border-color: #3d5c2e; background: #161c13; }
+
+.card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.device-type-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .7rem;
+  padding: .2rem .5rem;
+  border-radius: 3px;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.esp32, .generic { background: rgba(140,160,80,.15); color: #8ca050; border: 1px solid #4a5828; }
+.rpi, .radxa { background: rgba(200,168,50,.1); color: #c8a832; border: 1px solid #6a5010; }
+.arduino { background: rgba(100,150,200,.1); color: #6496c8; border: 1px solid #2a3c5a; }
+
+.card-indicators { display: flex; align-items: center; gap: .4rem; }
+
+.alert-badge {
+  font-size: .65rem; color: #c84040;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-dot.online { background: #8ca050; box-shadow: 0 0 6px rgba(140,160,80,.5); }
+.status-dot.offline { background: #263320; }
+
+.device-name {
+  font-weight: 600;
+  font-size: 1rem;
+  color: #d4d9c8;
+}
+
+.device-desc {
+  font-size: .82rem;
+  color: #4a5a3a;
+  line-height: 1.4;
+}
+
+.device-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .72rem;
+  color: #4a5a3a;
+  margin-top: auto;
+  padding-top: .5rem;
+  border-top: 1px solid #1e2a1a;
+}
+
+.muted { color: #263320; }
+
+.metrics-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  padding: .5rem 0 .25rem;
+}
+
+.metric-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  border: 1px solid #263320;
+  border-radius: 3px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .68rem;
+  overflow: hidden;
+}
+
+.metric-key {
+  background: #161c13;
+  color: #4a5a3a;
+  padding: .2rem .4rem;
+  border-right: 1px solid #263320;
+}
+
+.metric-val {
+  background: transparent;
+  color: #8ca050;
+  padding: .2rem .4rem;
+}
+
+.metrics-raw {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .68rem;
+  color: #4a5a3a;
+  word-break: break-all;
+  padding: .35rem 0;
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.7);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+  padding: 1rem;
+}
+
+.modal {
+  background: #111510;
+  border: 1px solid #263320;
+  border-radius: 8px;
+  width: 100%; max-width: 440px;
+}
+
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #1e2a1a;
+}
+
+.modal-header h2 {
+  font-size: 1.1rem; font-weight: 600; margin: 0;
+}
+
+.btn-close {
+  background: none; border: none; color: #4a5a3a;
+  cursor: pointer; font-size: 1.1rem; line-height: 1;
+  padding: .25rem;
+}
+
+.btn-close:hover { color: #8a9a78; }
+
+.modal-body {
+  padding: 1.5rem;
+  display: flex; flex-direction: column; gap: .75rem;
+}
+
+.field-label {
+  font-size: .82rem; color: #8a9a78; font-weight: 600;
+  letter-spacing: .03em;
+}
+
+.req { color: #c84040; }
+
+.field-input {
+  width: 100%;
+  background: #0a0c08;
+  border: 1px solid #263320;
+  border-radius: 5px;
+  padding: .55rem .75rem;
+  color: #d4d9c8;
+  font-family: 'Sarabun', system-ui, sans-serif;
+  font-size: .9rem;
+  outline: none;
+  transition: border-color .15s;
+}
+
+.field-input:focus { border-color: #3d5c2e; }
+.field-input option { background: #111510; }
+
+.error-msg { font-size: .85rem; color: #c84040; margin: 0; }
+
+.modal-footer {
+  display: flex; justify-content: flex-end; gap: .75rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #1e2a1a;
+}
+
+/* Loading */
+.loading-screen {
+  min-height: 100vh;
+  background: #0a0c08;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.spinner {
+  font-size: 2.5rem;
+  color: #8ca050;
+  animation: spin 1.5s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
 </style>

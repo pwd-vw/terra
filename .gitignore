@@ -13,5 +13,8 @@ dist/
 # Claude internal
 .claude/
 
+# Local dev secrets (never commit)
+.dev.vars
+
 # Firmware — separate repo
 firmware/

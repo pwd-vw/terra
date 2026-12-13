@@ -30,6 +30,12 @@
 			"binding": "R2",
 			"bucket_name": "pwd-bucket"
 		}
-	]
-	// Admin password — set via: npx wrangler secret put ADMIN_SECRET
+	],
+	// Cron: purge telemetry >7 days daily at 03:00 UTC
+	"triggers": {
+		"crons": ["0 3 * * *"]
+	}
+	// Secrets — set via: npx wrangler secret put <NAME>
+	// Required: JWT_SECRET  (must match the value in bs4u-auth)
+	// OAuth is now handled by auth.bs4u-tech.com — no GOOGLE_* secrets needed here
 }

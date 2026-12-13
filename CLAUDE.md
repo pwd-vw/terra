@@ -155,7 +155,9 @@ Content Taxonomy — 3 Pillars
 
 ## Admin CMS (`/admin`)
 
-4 แท็บ: **Posts** (สร้าง/แก้ไข/ลบ, markdown editor) ·
+4 แท็บ: **Posts** (สร้าง/แก้ไข/ลบ, markdown editor) 
+เพิ่ม field สินค้าที่เกี่ยวข้องในฟอร์ม เหมือนกับ IRIS/GROW
+·
 **Upload** (อัปโหลด+แปลง WebP อัตโนมัติ) อัพโหลดไปไว้ใน pwd-bucket/terra/
 
 · **Media** (เรียกดู/คัดลอก URL จาก R2) 
